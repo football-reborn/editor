@@ -39,14 +39,15 @@ const idErrorKey = (problem: IdProblem, year: number | null): string | null => {
   return t('new-club.id.taken')
 }
 
-function focusPointer(pointer: string, tries = 2): void {
+/** Focuses the field at `pointer`: a closed row shows its fields a frame later, so the nearest parent serves only at the last try. */
+function focusPointer(pointer: string, tries = 4): void {
   if (pointer === '') {
     document.querySelector<HTMLElement>('[data-club-head]')?.focus()
     return
   }
   requestRowOpen(pointer)
   const segments = pointer.split('/').filter((s) => s !== '')
-  for (let i = segments.length; i > 0; i--) {
+  for (let i = segments.length; i > (tries > 0 ? segments.length - 1 : 0); i--) {
     const path = '/' + segments.slice(0, i).join('/')
     const el = document.querySelector<HTMLElement>(`[data-pointer="${path.replace(/["\\]/g, '\\$&')}"]`)
     if (el) {
