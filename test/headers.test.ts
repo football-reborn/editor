@@ -10,7 +10,7 @@ import { headersFor, parseHeaders } from '../build-tools/headers.ts'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const TEXT = fs.readFileSync(path.join(ROOT, 'public/_headers'), 'utf8')
 const RULES = parseHeaders(TEXT)
-const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://api.github.com https://raw.githubusercontent.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://api.github.com https://raw.githubusercontent.com https://www.footballreborn.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 const SHELF_CSP = "default-src 'none'; script-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://play.footballreborn.com"
 
 test('public/_headers follows the Cloudflare Pages syntax', () => {
@@ -37,7 +37,7 @@ test('the policy allows only its own hosts and its two GitHub origins', () => {
   assert.deepEqual(directives.get('style-src'), ["'self'"])
   assert.deepEqual(directives.get('img-src'), ["'self'", 'data:'])
   assert.deepEqual(directives.get('font-src'), ["'self'"])
-  assert.deepEqual(directives.get('connect-src'), ['https://api.github.com', 'https://raw.githubusercontent.com'])
+  assert.deepEqual(directives.get('connect-src'), ['https://api.github.com', 'https://raw.githubusercontent.com', 'https://www.footballreborn.com'])
   assert.deepEqual(directives.get('worker-src'), ["'self'"])
   assert.deepEqual(directives.get('manifest-src'), ["'self'"])
   assert.deepEqual(directives.get('base-uri'), ["'none'"])

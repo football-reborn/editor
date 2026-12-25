@@ -1,8 +1,11 @@
-// The app: renders the screen useNav reads from the address and applies the scroll rule after each move.
-import { useLayoutEffect } from 'react'
+// The app: renders the screen useNav reads from the address, applies the scroll rule after each move, and puts the cookie notice
+// above every screen.
+import { useEffect, useLayoutEffect } from 'react'
 
+import { startCount } from './count.ts'
 import { currentScreen, useNav, type Screen } from './screens.ts'
 import { openAtAnchor, restoreTo } from './scroll.ts'
+import { ConsentNotice } from '../components/ConsentNotice.tsx'
 import { Clubs } from '../screens/Clubs.tsx'
 import { Check } from '../screens/Check.tsx'
 import { Export } from '../screens/Export.tsx'
@@ -43,8 +46,10 @@ function ScreenView({ screen }: { screen: Screen }) {
 export function App() {
   const screen = useNav(currentScreen)
   useScrollRule()
+  useEffect(() => { startCount() }, [])
   return (
     <div data-app-content="">
+      <ConsentNotice />
       <div data-screen-root="">
         <ScreenView screen={screen} />
       </div>

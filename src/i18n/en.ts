@@ -5,6 +5,22 @@ export const en = {
   'app.back': 'Back',
   'app.cancel': 'Cancel',
 
+  // the cookie notice and Privacy settings
+  'consent.title': 'Football Reborn uses cookies',
+  'consent.text': 'Technical cookies make the website, the game and the editor work. If you accept all, we also use analytics to improve them. You can change your choice at any time in Privacy settings, at the bottom of the first page.',
+  'consent.technical': 'Technical',
+  'consent.always-on': 'Always on',
+  'consent.technical-text': 'Your cookie choice and your DNA banks, kept on your device.',
+  'consent.analytics': 'Analytics',
+  'consent.optional': 'Optional',
+  'consent.analytics-text': 'Anonymous statistics on how the editor is used. No marketing cookies.',
+  'consent.state.on': 'Analytics are on.',
+  'consent.state.off': 'Analytics are off.',
+  'consent.privacy': 'Privacy policy',
+  'consent.cookies': 'Cookie policy',
+  'consent.technical-key': 'Only technical',
+  'consent.all-key': 'Accept all',
+
   // the tabs of an almanac
   'tab.people': 'People',
   'tab.clubs': 'Clubs',
@@ -60,6 +76,7 @@ export const en = {
   'start.website': 'Website',
   'start.format': 'Format',
   'start.licences': 'Licences',
+  'start.privacy': 'Privacy settings',
   'start.stay': 'Your DNA banks stay in this browser.',
   'start.version': 'Version {version} · Build {commit}, {date}',
   'start.version-only': 'Version {version}',

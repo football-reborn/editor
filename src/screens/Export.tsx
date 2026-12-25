@@ -2,6 +2,7 @@
 // and the three publishing steps from the authors' guide.
 import { useEffect, useRef, useState } from 'react'
 
+import { countExport } from '../app/count.ts'
 import { playInWindow, type PlaySession, type PlaySnapshot } from '../app/play.ts'
 import { addressOf, currentScreen, useNav } from '../app/screens.ts'
 import { OutLink } from '../components/OutLink.tsx'
@@ -124,6 +125,7 @@ export function Export() {
       }
       const result = await useAlmanacs.getState().exportZip(key, !hasProblems, (p) => setProgress(p))
       downloadBlob(result.blob, result.name)
+      countExport()
       await useAlmanacs.getState().markExported(key, result.revision)
     } catch {
       setError({ text: t('export.failed'), check: false })
@@ -145,6 +147,7 @@ export function Export() {
       }
       const result = await useAlmanacs.getState().exportBuild(key, (p) => setProgress(p))
       downloadBlob(new Blob([result.bytes], { type: 'application/json' }), result.name)
+      countExport()
     } catch (err) {
       if (errorCode(err) === 'refused') setError({ text: t('export.refused'), check: true })
       else setError({ text: t('export.failed'), check: false })

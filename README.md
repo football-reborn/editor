@@ -34,7 +34,7 @@ These folders and files come from Football Reborn; keep the names, so they can b
 
 ## Security
 
-Almanacs live in IndexedDB and are never uploaded. Play it hands the built file to the game's page in the same browser. The only network requests are the optional GitHub search and download to `api.github.com` and `raw.githubusercontent.com`.
+Almanacs live in IndexedDB and are never uploaded. Play it hands the built file to the game's page in the same browser. The only network requests are the optional GitHub search and download to `api.github.com` and `raw.githubusercontent.com`, and, only on `editor.footballreborn.com` and only after Accept all, the anonymous count to `www.footballreborn.com/count`: one report a calendar day when the editor is opened and one for each exported DNA bank. It carries no identifier, IP, user agent or bank name, and a local build or a fork sends nothing.
 Opened files are untrusted: no script from a file runs, malformed values never crash a page, and the build runs under a strict Content-Security-Policy.
 
 `/shelf.html` is a second page with no interface that the game at `https://play.footballreborn.com` frames to list the almanacs this browser keeps and to ask for one of them, built. Only `https://play.footballreborn.com` may frame it, and it only reads IndexedDB, never writes. Safari's engine gives a framed page an IndexedDB of its own, so the list is empty there. The messages between the page and the game are at the top of `src/shelf/shelf.ts`.

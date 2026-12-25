@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import wordmark from '../assets/marks/game-wordmark.svg'
+import { ONLINE, useConsent } from '../app/consent.ts'
 import { GAME_BUILD, GAME_VERSION, LICENCES_URL } from '../app/publisher.ts'
 import { useNav } from '../app/screens.ts'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
@@ -36,12 +37,18 @@ const clubsText = (n: number): string =>
 
 /** the links that leave the editor, the line about the browser and the version, the last thing on the page. */
 function StartFooter() {
+  const openSettings = useConsent((s) => s.openSettings)
   return (
     <footer className="start-footer" data-testid="start-footer">
       <nav aria-label={t('start.footer-links')} className="flex min-w-0 flex-1 flex-wrap">
         <OutLink href={WEBSITE_URL} id="link-website">{t('start.website')}</OutLink>
         <OutLink href={FORMAT_URL} id="link-format">{t('start.format')}</OutLink>
         <OutLink href={LICENCES_URL} id="link-licences">{t('start.licences')}</OutLink>
+        {ONLINE && (
+          <button type="button" className="link-key" data-testid="btn-privacy-settings" onClick={openSettings}>
+            {t('start.privacy')}
+          </button>
+        )}
       </nav>
       <p className="t-note m-0 text-muted" data-testid="start-stay">{t('start.stay')}</p>
       <p className="t-note m-0 text-muted" data-testid="start-version">{versionText()}</p>
