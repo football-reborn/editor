@@ -197,6 +197,7 @@ test("the game's page lists and opens the almanacs kept in the editor", async ({
     const editor = await context.newPage()
     const startedAt = Date.now()
     await editor.goto(`${EDITOR}/`)
+    await editor.getByTestId('btn-consent-technical').click()
     await importZip(editor, repositoryZip(fixtureContent(), FOLDER), `${FOLDER}.zip`)
     const key = keyFromAddress(editor)
     await editor.getByTestId('btn-back').click()
