@@ -1,0 +1,41 @@
+# Football Reborn Editor
+
+An editor for Open Football Almanac files that runs wholly in the browser. It keeps almanacs in IndexedDB, edits people, clubs, national teams and the manifest, checks them against the format, and exports the repository zip or the game file.
+
+## Run, test and build
+
+```sh
+npm install
+npm run dev
+npm test
+npm run build
+npm run preview
+npm run test:e2e
+npm run test:play
+npm run shots -- <folder>
+```
+
+`npm test` runs the unit tests and the vendored library check. `npm run test:e2e` builds the site and runs the browser tests against the preview server; the full-size almanac test runs only when `LARGE_ALMANAC` names a folder. `npm run test:play` builds into `dist-play/` and runs the Play handshake tests. `npm run shots -- <folder>` saves screenshots of the main screens at the three sizes into that folder.
+
+## Contributing
+
+Run `npm test` and `npm run build` before a pull request, and the browser tests when you change a screen. Every visible text is a key of `src/i18n/en.ts`, read with the game's `t()`. Update the format library with `npm run vendor -- <library folder> <commit>` and verify the copy with `npm run vendor:check`.
+
+## From the game
+
+These folders and files come from Football Reborn; keep the names, so they can become a shared package:
+
+- `src/styles/`: `base.css`, `card.css`, `controls.css`, `index.css`, `market.css`, `marks.css`, `pages.css`, `sheets.css`, `tactics.css`, and `fonts/`
+- `src/components/`: `ClubShirt.tsx`, `ConfirmDialog.tsx`, `Crest.tsx`, `crest.ts`, `EmptyState.tsx`, `ErrorPanel.tsx`, `FilterFold.tsx`, `Icon.tsx`, `OutLink.tsx`, `Pitch.tsx`, `Radar.tsx`, `RoleShirt.tsx`, `ScreenFrame.tsx`, `SliderControl.tsx`, `Spinner.tsx`, `Stars.tsx`, `TabBar.tsx`, `useWide.ts`, `useWindow.ts`
+- `src/i18n/`: `countries.ts`, `en.ts`, `lang.ts`, `t.ts`
+- `src/app/`: `App.tsx`, `filters.ts`, `publisher.ts`, `screens.ts`, `scroll.ts`
+- `build-tools/`: `build-info.ts`, `licences.ts`, `origins.ts`, `public-pages.ts`
+
+## Security
+
+Almanacs live in IndexedDB and are never uploaded. Play it hands the built file to the game's page in the same browser. The only network requests are the optional GitHub search and download to `api.github.com` and `raw.githubusercontent.com`.
+Opened files are untrusted: no script from a file runs, malformed values never crash a page, and the build runs under a strict Content-Security-Policy.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). Third-party material is listed in [THIRD_PARTY.md](THIRD_PARTY.md).

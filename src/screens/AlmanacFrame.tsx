@@ -27,7 +27,7 @@ export function AlmanacFrame({ tab, children }: { tab: Tab; children?: ReactNode
       name="almanac" title={info?.name ?? t('almanac.loading')} onBack={toList} backLabel={t('almanac.back')}
       wide="full" tabs={<TabBar almanacKey={key} current={tab} />}
     >
-      {info && warning && (
+      {info && warning && tab !== 'export' && (
         <button
           type="button" className="btn-text text-warning mb-2" data-testid="btn-export-warning"
           onClick={() => reset({ name: 'almanac', key, tab: 'export' })}

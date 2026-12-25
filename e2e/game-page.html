@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Game page for the Play tests</title>
+  </head>
+  <body>
+    <main>
+      <h1>Game page for the Play tests</h1>
+      <p id="status">starting</p>
+    </main>
+    <script>
+      (() => {
+        const EDITOR_ORIGIN = 'http://127.0.0.1:2142'
+        const state = { received: null, ignored: [], replies: [], silent: false }
+        window.__game = state
+        const status = document.getElementById('status')
+        const setStatus = (text) => { if (status) status.textContent = text }
+        const opener = window.opener
+        if (!opener) {
+          setStatus('no opener')
+          return
+        }
+        const mode = localStorage.getItem('fr-game-mode') || 'accept'
+        const refuseMessage = localStorage.getItem('fr-game-message') || ''
+        window.addEventListener('message', (event) => {
+          if (event.origin !== EDITOR_ORIGIN || event.source !== opener) {
+            state.ignored.push({ origin: event.origin, sameSource: event.source === opener })
+            return
+          }
+          const data = event.data
+          if (!data || typeof data !== 'object' || data.type !== 'fr-almanac' || data.v !== 1) return
+          let bytes = null
+          if (data.bytes instanceof ArrayBuffer) bytes = new Uint8Array(data.bytes)
+          else if (ArrayBuffer.isView(data.bytes)) bytes = new Uint8Array(data.bytes.buffer, data.bytes.byteOffset, data.bytes.byteLength)
+          if (!bytes) return
+          state.received = { name: typeof data.name === 'string' ? data.name : '', bytes: Array.from(bytes) }
+          setStatus(`received ${state.received.bytes.length} bytes`)
+          if (mode === 'silent') {
+            state.silent = true
+            return
+          }
+          if (mode === 'refuse') {
+            const reply = { type: 'fr-almanac-received', v: 1, ok: false, message: refuseMessage }
+            state.replies.push(reply)
+            opener.postMessage(reply, event.origin)
+            return
+          }
+          const reply = { type: 'fr-almanac-received', v: 1, ok: true }
+          state.replies.push(reply)
+          opener.postMessage(reply, event.origin)
+        })
+        opener.postMessage({ type: 'fr-almanac-ready', v: 1 }, '*')
+        setStatus('ready')
+      })()
+    </script>
+  </body>
+</html>

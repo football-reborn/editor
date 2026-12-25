@@ -11,12 +11,15 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 2141 --strictPort",
     "build": "tsc --noEmit && vite build",
+    "build:play": "tsc --noEmit && VITE_GAME_URL=http://127.0.0.1:2143 vite build --outDir dist-play",
     "preview": "vite preview --host 127.0.0.1 --port 2141 --strictPort",
     "typecheck": "tsc --noEmit",
     "vendor": "node scripts/vendor.ts copy",
     "vendor:check": "node scripts/vendor.ts check",
     "test": "npm run vendor:check && node --test 'test/*.test.ts'",
-    "test:e2e": "playwright test"
+    "test:e2e": "npm run build && playwright test",
+    "test:play": "npm run build:play && playwright test --config playwright.play.config.ts",
+    "shots": "npm run build && node e2e/shots.ts"
   },
   "dependencies": {
     "fflate": "0.8.4",

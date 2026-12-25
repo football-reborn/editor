@@ -41,7 +41,7 @@ const sizeStatus = (size: WorldSize, report: SizeReport): string => {
   const parts: string[] = []
   for (const role of ROLES) {
     const missing = Math.max(size.need[role] - report.drawn[role], 0)
-    if (missing > 0) parts.push(t('check.size.role', { role: t(`role.${role}` as Key), n: formatCount(missing) }))
+    if (missing > 0) parts.push(t(`check.size.${role}.${missing === 1 ? 'one' : 'other'}` as Key, { n: formatCount(missing), count: missing }))
   }
   if (!size.fillsClubs) {
     const clubs = size.missingClubs
@@ -62,7 +62,7 @@ function ProblemRow({ refusal, place, onOpen, testId }: {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold" data-testid={`${testId}-name`}>{place.name}</span>
         <span className="block truncate" data-testid={`${testId}-title`}>{refusalTitle(refusal.code)}</span>
-        <span className="t-label block truncate text-muted" data-testid={`${testId}-detail`} title={detail}>{detail}</span>
+        <span className="t-note block truncate text-muted" data-testid={`${testId}-detail`} title={detail}>{detail}</span>
       </span>
     </>
   )
@@ -210,7 +210,7 @@ export function Check() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold" data-testid={`check-note-${index}-name`}>{place.name}</span>
                     <span className="block truncate" data-testid={`check-note-${index}-title`}>{t('check.note')}</span>
-                    <span className="t-label block truncate text-muted" data-testid={`check-note-${index}-detail`} title={detail}>{detail}</span>
+                    <span className="t-note block truncate text-muted" data-testid={`check-note-${index}-detail`} title={detail}>{detail}</span>
                   </span>
                 )
                 return (
