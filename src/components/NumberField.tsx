@@ -13,7 +13,7 @@ export function parseInteger(text: string): number | undefined {
   return Number.isInteger(n) ? n : undefined
 }
 
-export function NumberField({ label, value, onChange, id, placeholder, disabled, hint, error }: {
+export function NumberField({ label, value, onChange, id, placeholder, disabled, hint, error, pointer }: {
   label: string
   value: number | undefined
   onChange: (value: number | undefined) => void
@@ -22,6 +22,7 @@ export function NumberField({ label, value, onChange, id, placeholder, disabled,
   disabled?: boolean
   hint?: string
   error?: string
+  pointer?: string
 }) {
   const auto = useId()
   const fieldId = id ?? auto
@@ -49,7 +50,7 @@ export function NumberField({ label, value, onChange, id, placeholder, disabled,
       <label htmlFor={fieldId} className="t-label text-muted">{label}</label>
       <input
         id={fieldId} className="field t-data" type="text" inputMode="numeric" value={text} placeholder={placeholder}
-        disabled={disabled} aria-describedby={describedBy} aria-invalid={error ? true : undefined} data-testid={fieldId}
+        disabled={disabled} aria-describedby={describedBy} aria-invalid={error ? true : undefined} data-pointer={pointer} data-testid={fieldId}
         onChange={(e) => change(e.currentTarget.value)}
       />
       {hint && <p id={noteId} className="t-note m-0 text-muted">{hint}</p>}

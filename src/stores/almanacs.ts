@@ -6,6 +6,7 @@ import { StoreError, openStore, type Store } from '../core/db.ts'
 import { clubHead, nationHead, personHead } from '../core/heads.ts'
 import type { AlmanacContent, AlmanacInfo, Doc, Folder, Heads, Skipped } from '../core/types.ts'
 import { createWorkerRpc, type ImportResult, type Progress, type RpcClient } from '../worker/client.ts'
+import { flushDrafts } from './draft.ts'
 
 export const CHANNEL = 'almanac-editor'
 
@@ -113,7 +114,7 @@ export function renameInHeads(heads: Heads, folder: Folder, from: string, to: st
 
 let storePromise: Promise<Store> | null = null
 
-function getStore(): Promise<Store> {
+export function getStore(): Promise<Store> {
   if (!hasIndexedDb()) return Promise.reject(new StoreError('failed', 'IndexedDB is not available'))
   storePromise ??= openStore().catch((err) => {
     storePromise = null
@@ -281,6 +282,7 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
     },
 
     async remove(key) {
+      await flushDrafts()
       await (await getStore()).remove(key)
       if (get().openKey === key) set({ openKey: null, openInfo: null, openHeads: null, openError: null })
       await refreshList()
@@ -288,6 +290,7 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
     },
 
     async duplicate(key, name) {
+      await flushDrafts()
       const info = await (await getStore()).duplicate(key, name)
       await refreshList()
       announce()
@@ -295,6 +298,7 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
     },
 
     async rename(key, name) {
+      await flushDrafts()
       const store = await getStore()
       const manifest = await store.manifest(key)
       if (!manifest) throw new StoreError('gone', 'the almanac is gone')
@@ -326,6 +330,7 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
     },
 
     async removeDoc(key, folder, id) {
+      await flushDrafts()
       await (await getStore()).removeDoc(key, folder, id)
       await updateInfo(key)
       if (get().openKey === key && openHeads()) patchHeads(withoutDoc(openHeads()!, folder, id))
@@ -346,6 +351,7 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
     },
 
     async renameDoc(key, folder, from, to) {
+      await flushDrafts()
       const count = await (await getStore()).renameDoc(key, folder, from, to)
       await updateInfo(key)
       if (get().openKey === key && openHeads()) patchHeads(renameInHeads(openHeads()!, folder, from, to))

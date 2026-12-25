@@ -66,3 +66,28 @@ export const formatDate = (d: Date | number): string => DATE.format(d)
 
 /** A date and time as the language in force writes it, `2 Jan 2026, 03:04`. */
 export const formatDateTime = (d: Date | number): string => DATE_TIME.format(d)
+
+/** The code of a position or slot in the language in force; an id the catalogue lacks is returned as it is. */
+export function positionCode(id: string): string {
+  const key = `position.${id}` as Key
+  return hasCopy(key) ? t(`position.${id}` as Key) : id
+}
+
+/** The label of a sub-attribute; a key the catalogue lacks is returned as it is. */
+export function attrLabel(id: string): string {
+  const key = `attr.${id}` as Key
+  return hasCopy(key) ? t(`attr.${id}` as Key) : id
+}
+
+/** The label of a category; a key the catalogue lacks is returned as it is. */
+export function catLabel(id: string): string {
+  const key = `cat.${id}` as Key
+  return hasCopy(key) ? t(`cat.${id}` as Key) : id
+}
+
+/** A star value 0.5…7.0 as seven glyphs (★ lit, ⯪ half, ☆ empty) and its accessible label. */
+export function formatStars(s: number): { text: string; label: string } {
+  const whole = Math.floor(s), half = s - whole >= 0.5 ? 1 : 0
+  const text = '★'.repeat(whole) + (half ? '⯪' : '') + '☆'.repeat(Math.max(0, 7 - whole - half))
+  return { text, label: t('stars.label', { stars: formatDecimal(s) }) }
+}

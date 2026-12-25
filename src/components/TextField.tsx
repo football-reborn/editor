@@ -1,7 +1,7 @@
 // TextField: a labelled single-line text input on the game's field style.
 import { useId } from 'react'
 
-export function TextField({ label, value, onChange, id, type = 'text', placeholder, maxLength, disabled, hint, error }: {
+export function TextField({ label, value, onChange, id, type = 'text', placeholder, maxLength, disabled, hint, error, pointer }: {
   label: string
   value: string
   onChange: (value: string) => void
@@ -12,6 +12,7 @@ export function TextField({ label, value, onChange, id, type = 'text', placehold
   disabled?: boolean
   hint?: string
   error?: string
+  pointer?: string
 }) {
   const auto = useId()
   const fieldId = id ?? auto
@@ -23,7 +24,7 @@ export function TextField({ label, value, onChange, id, type = 'text', placehold
       <label htmlFor={fieldId} className="t-label text-muted">{label}</label>
       <input
         id={fieldId} className="field" type={type} value={value} placeholder={placeholder} maxLength={maxLength} disabled={disabled}
-        aria-describedby={describedBy} aria-invalid={error ? true : undefined} data-testid={fieldId}
+        aria-describedby={describedBy} aria-invalid={error ? true : undefined} data-pointer={pointer} data-testid={fieldId}
         onChange={(e) => onChange(e.currentTarget.value)}
       />
       {hint && <p id={noteId} className="t-note m-0 text-muted">{hint}</p>}
