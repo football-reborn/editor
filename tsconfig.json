@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "test", "e2e", "scripts", "vite.config.ts", "playwright.config.ts", "playwright.play.config.ts"]
+  "include": ["src", "test", "e2e", "scripts", "vite.config.ts", "playwright.config.ts", "playwright.play.config.ts", "playwright.shelf.config.ts"]
 }

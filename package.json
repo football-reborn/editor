@@ -19,6 +19,7 @@
     "test": "npm run vendor:check && node --test 'test/*.test.ts'",
     "test:e2e": "npm run build && playwright test",
     "test:play": "npm run build:play && playwright test --config playwright.play.config.ts",
+    "test:shelf": "npm run build && playwright test --config playwright.shelf.config.ts",
     "shots": "npm run build && node e2e/shots.ts"
   },
   "dependencies": {

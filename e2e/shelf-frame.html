@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Game page for the shelf tests</title>
+  </head>
+  <body>
+    <iframe id="frame"></iframe>
+    <script>
+      (() => {
+        const SHELF_ORIGIN = 'https://editor.footballreborn.com'
+        const frame = document.getElementById('frame')
+        const heard = []
+        const describe = (value) => {
+          if (value instanceof ArrayBuffer) return Array.from(new Uint8Array(value))
+          if (ArrayBuffer.isView(value)) return Array.from(new Uint8Array(value.buffer, value.byteOffset, value.byteLength))
+          if (Array.isArray(value)) return value.map(describe)
+          if (value && typeof value === 'object') {
+            const out = {}
+            for (const [key, item] of Object.entries(value)) out[key] = describe(item)
+            return out
+          }
+          return value
+        }
+        window.heard = heard
+        window.loaded = false
+        window.ask = (message, transfer) => {
+          const target = frame.contentWindow
+          if (!target) return false
+          if (transfer === undefined) target.postMessage(message, SHELF_ORIGIN)
+          else target.postMessage(message, SHELF_ORIGIN, Array.isArray(transfer) ? transfer : [transfer])
+          return true
+        }
+        window.addEventListener('message', (event) => {
+          if (event.source !== frame.contentWindow) return
+          heard.push({ origin: event.origin, data: describe(event.data) })
+        })
+        frame.addEventListener('load', () => { window.loaded = true })
+        const query = new URLSearchParams(location.search)
+        frame.src = query.get('frame') || `${SHELF_ORIGIN}/shelf`
+      })()
+    </script>
+  </body>
+</html>

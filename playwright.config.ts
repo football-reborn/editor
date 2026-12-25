@@ -7,7 +7,7 @@ const BASE_URL = `http://127.0.0.1:${PORT}`
 
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: ['**/play.spec.ts'],
+  testIgnore: ['**/play.spec.ts', '**/shelf.spec.ts'],
   workers: 1,
   retries: 0,
   timeout: 120_000,

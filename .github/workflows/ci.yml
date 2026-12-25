@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [test, 'test:e2e', 'test:play']
+        check: [test, 'test:e2e', 'test:play', 'test:shelf']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,6 +28,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Chromium
-        if: matrix.check != 'test'
+        if: matrix.check != 'test' && matrix.check != 'test:shelf'
         run: npx playwright install --with-deps chromium
+      - name: Chromium, Firefox and WebKit
+        if: matrix.check == 'test:shelf'
+        run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run ${{ matrix.check }}

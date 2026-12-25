@@ -12,10 +12,11 @@ npm run build
 npm run preview
 npm run test:e2e
 npm run test:play
+npm run test:shelf
 npm run shots -- <folder>
 ```
 
-`npm test` runs the unit tests and the vendored library check. `npm run test:e2e` builds the site and runs the browser tests against the preview server; the full-size almanac test runs only when `LARGE_ALMANAC` names a folder. `npm run test:play` builds into `dist-play/` and runs the Play handshake tests. `npm run shots -- <folder>` saves screenshots of the main screens at the three sizes into that folder.
+`npm test` runs the unit tests and the vendored library check. `npm run test:e2e` builds the site and runs the browser tests against the preview server; the full-size almanac test runs only when `LARGE_ALMANAC` names a folder. `npm run test:play` builds into `dist-play/` and runs the Play handshake tests. `npm run test:shelf` builds the site and runs the shelf tests in Chromium, Firefox and WebKit against the real addresses through a local stand-in proxy. `npm run shots -- <folder>` saves screenshots of the main screens at the three sizes into that folder.
 
 ## Contributing
 
@@ -36,7 +37,7 @@ These folders and files come from Football Reborn; keep the names, so they can b
 Almanacs live in IndexedDB and are never uploaded. Play it hands the built file to the game's page in the same browser. The only network requests are the optional GitHub search and download to `api.github.com` and `raw.githubusercontent.com`.
 Opened files are untrusted: no script from a file runs, malformed values never crash a page, and the build runs under a strict Content-Security-Policy.
 
-`/shelf.html` is a second page with no interface that the game at `https://play.footballreborn.com` frames to list the almanacs this browser keeps and to ask for one of them, built. Only `https://play.footballreborn.com` may frame it, and it only reads IndexedDB, never writes. The messages between the page and the game are at the top of `src/shelf/shelf.ts`.
+`/shelf.html` is a second page with no interface that the game at `https://play.footballreborn.com` frames to list the almanacs this browser keeps and to ask for one of them, built. Only `https://play.footballreborn.com` may frame it, and it only reads IndexedDB, never writes. Safari's engine gives a framed page an IndexedDB of its own, so the list is empty there. The messages between the page and the game are at the top of `src/shelf/shelf.ts`.
 
 ## Licence
 
