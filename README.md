@@ -1,6 +1,6 @@
 # Football Reborn Editor
 
-An editor for Open Football Almanac files that runs wholly in the browser. It keeps almanacs in IndexedDB, edits people, clubs, national teams and the manifest, checks them against the format, and exports the repository zip or the game file.
+An editor for Open Football Almanac files that runs wholly in the browser, online at [editor.footballreborn.com](https://editor.footballreborn.com). It keeps almanacs in IndexedDB, edits people, clubs, national teams and the manifest, checks them against the format, and exports the repository zip or the game file.
 
 ## Run, test and build
 
