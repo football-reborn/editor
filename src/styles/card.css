@@ -1,0 +1,17 @@
+/* The stats table. */
+/* overflow-x auto makes the box a scroller on both axes, so containing both held a vertical swipe on the table even with no room;
+   it contains only the sideways axis, and a vertical swipe on it moves the page */
+.stats-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.stats-table th, .stats-table td { padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+.stats-table th:first-child, .stats-table .stats-club { text-align: left; }
+.stats-table thead th { font-family: var(--font-sans); font-weight: 600; }
+.stats-table tbody th { font-weight: 500; }
+.stats-club { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-sans); }
+.stats-now { color: var(--color-accent); }
+/* a season's moves under its row, the row and its moves one block; the line wraps, so it never widens the table */
+.stats-table tr.stats-moved > *, .stats-table tr.stats-move:not(.stats-move-last) > * { border-bottom: 0; }
+.stats-table tr.stats-move > * { padding-top: 0; white-space: normal; text-align: left; color: var(--color-muted); font-family: var(--font-sans); font-size: 12px; }
+/* the line adds nothing to the columns' widths: it takes the width the season rows give its cell */
+.stats-move-line { width: 0; min-width: 100%; }
+.stats-table tfoot th, .stats-table tfoot td { border-bottom: 0; font-weight: 600; }

@@ -1,0 +1,5 @@
+/* The tags and the chips. */
+.tag { display: inline-block; padding: 1px 10px; background: var(--color-accent); color: var(--color-on-accent);
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+.tag-quiet { background: var(--color-raised); color: var(--color-text); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }

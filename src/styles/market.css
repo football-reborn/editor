@@ -1,0 +1,28 @@
+/* The filter fold, its count and summary, and the chip. */
+/* the filters open in a sheet: the toggle and its summary stand in the lead row as its items */
+.filter-fold-sheet { display: contents; }
+.filter-fold-sheet .filter-fold-toggle { flex: none; }
+/* the sheet's keys at its foot, Reset then the count of rows it shows */
+.filter-sheet-foot { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 16px; }
+/* below the desktop width a filter panel folds behind its bar (the Filters button with its count, the summary, Reset); from 1000 px
+   the bar is hidden and the panel shows */
+.filter-fold-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.filter-fold-toggle { flex: none; }
+.filter-fold-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.filter-fold-panel > * { align-self: stretch; }
+.filter-fold-panel > .btn { align-self: flex-start; }
+.filter-count { display: inline-block; min-width: 1.4em; padding: 0 4px; background: var(--color-accent); color: var(--color-on-accent); text-align: center; }
+.filter-fold-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted); }
+.filter-fold[data-open='false'] > .filter-fold-panel { display: none; }
+.filter-fold[data-open='true'] > .filter-fold-panel { margin-top: 12px; }
+@media (min-width: 1000px) {
+  .filter-fold-bar { display: none; }
+  .filter-fold[data-open] > .filter-fold-panel { display: flex; margin-top: 0; }
+}
+.chip { --slant: 6px; min-width: var(--touch-min); padding: 0 10px; }
+.chip[aria-pressed='true'] { color: var(--color-on-accent); }
+.chip[aria-pressed='true'] .text-muted { color: inherit; }
+.chip[aria-pressed='true']::before { background: var(--color-accent); }
+/* a switch is the toggle chip, On in accent while on, Off on its plate */
+.chip[aria-checked='true'] { color: var(--color-on-accent); }
+.chip[aria-checked='true']::before { background: var(--color-accent); }

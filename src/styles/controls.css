@@ -1,0 +1,76 @@
+/* Keys, links in a text, panels, the screen head, the tabs, rows and fields. */
+/* buttons: parallelograms slanted 9 px, a 1 px edge in line round a plate in raised; the primary in accent */
+.btn {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--touch-min); min-width: var(--touch-min); padding: 0 calc(var(--slant) + 10px); border: 0; cursor: pointer;
+  background: var(--color-line); color: var(--color-text); font: inherit; font-size: 14px; font-weight: 600; font-stretch: 87.5%;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+}
+.btn::before {
+  content: ''; position: absolute; inset: 1px; z-index: -1; background: var(--color-raised);
+  clip-path: polygon(calc(var(--slant) - 0.5px) 0, 100% 0, calc(100% - var(--slant) + 0.5px) 100%, 0 100%);
+}
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; }
+.btn-primary::before { background: var(--color-accent); }
+/* a primary key keeps its accent plate when focused, its focus a 3 px rim in own round the plate */
+.btn-primary:focus-visible { background: var(--color-own); }
+.btn-primary:focus-visible::before { inset: 3px; background: var(--color-accent); }
+.btn:disabled { cursor: default; color: var(--color-muted); }
+.btn-primary:disabled { background: var(--color-line); color: var(--color-muted); }
+.btn-primary:disabled::before { background: var(--color-raised); }
+.btn-back { --slant: 6px; }
+/* an icon keeps its width when its key is squeezed */
+.icon { flex: none; }
+@media (max-width: 399.98px) {
+  .screen-head > .flex { gap: 8px; }
+  .screen-head .btn-back { padding: 0 calc(var(--slant) + 4px); }
+}
+.btn-text { background: none; border: 0; color: var(--color-accent); font: inherit; min-height: var(--touch-min); cursor: pointer; padding: 0 8px; }
+.btn-text::before { content: none; }
+
+/* panels: square, the top-right corner sliced 14 px; the panel that needs you carries a 4 px accent strip */
+.panel { background: var(--color-surface); padding: 10px 12px 12px 16px; clip-path: polygon(0 0, calc(100% - var(--slice)) 0, 100% var(--slice), 100% 100%, 0 100%); }
+.panel-need { position: relative; padding-left: 20px; }
+.panel-need::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--color-accent); }
+
+/* the screen head over flat bands, each thinner than the one above: shade, surface 6 px, lit 5 px, rust 4 px, ochre 2 px */
+.screen-head { position: relative; min-height: 60px; box-sizing: border-box; padding: 8px 16px 22px; background: var(--color-shade); }
+.screen-head::before, .screen-head::after { content: ''; position: absolute; left: 0; right: 0; box-sizing: border-box; }
+.screen-head::before { bottom: 6px; height: 11px; background: var(--color-lit); border-top: 6px solid var(--color-surface); }
+.screen-head::after { bottom: 0; height: 6px; background: var(--color-rust); border-bottom: 2px solid var(--color-ochre); }
+.foot-bar { background: var(--color-shade); border-top: 2px solid var(--color-rust); }
+
+/* tabs: six equal columns, the icon over the label; the current one in accent with a parallelogram along its top */
+.tabs { display: grid; grid-template-columns: repeat(6, 1fr); }
+.tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 56px; min-width: var(--touch-min); background: none; border: 0; color: var(--color-muted); font: inherit; cursor: pointer;
+}
+.tab[aria-current='page'] { color: var(--color-accent); }
+.tab[aria-current='page']::before {
+  content: ''; position: absolute; top: 0; left: 24%; right: 24%; height: 4px; background: var(--color-accent);
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+.tab:disabled { cursor: default; color: var(--color-line); }
+/* on a narrow phone the six labels take the type's narrower cut */
+@media (max-width: 399.98px) { .tab .t-label { font-stretch: 87.5%; letter-spacing: 0.04em; } }
+
+/* rows: a 1 px line under each */
+.rows > li, .rows > button { border-bottom: 1px solid var(--color-line); }
+.row-btn {
+  display: flex; width: 100%; align-items: center; gap: 12px; min-height: var(--touch-min); padding: 6px 16px; box-sizing: border-box;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; position: relative;
+}
+.row-btn[aria-pressed='true'] { background: var(--color-raised); }
+.row-btn[aria-pressed='true']::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--color-own); }
+
+/* a search field: the magnifying glass inside the field's left edge */
+.search-field { position: relative; display: block; }
+.search-field > .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.search-field > .field { padding-left: 40px; }
+
+.field {
+  min-height: var(--touch-min); box-sizing: border-box; width: 100%; padding: 0 12px; border: 1px solid var(--color-line);
+  background: var(--color-bg); color: var(--color-text); font: inherit; border-radius: 0;
+}

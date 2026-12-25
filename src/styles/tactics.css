@@ -1,0 +1,5 @@
+/* Two columns from 900 px wide, for a list and its record side by side. */
+.two-cols { display: flex; flex-direction: column; gap: 24px; }
+@media (min-width: 900px) {
+  .two-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+}

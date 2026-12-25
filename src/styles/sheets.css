@@ -1,0 +1,15 @@
+/* The sheet: from the bottom on a phone, a dialog from 700 px wide. */
+.sheet-backdrop { position: fixed; inset: 0; background: none;   /* no veil on the phone; the sheet is a solid plate */
+   display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+.sheet { overscroll-behavior: contain; width: 100%; max-width: 480px; max-height: 85dvh; overflow: auto; background: var(--color-surface); padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; border-top: 2px solid var(--color-rust); }
+@media (min-width: 700px) { .sheet-backdrop { align-items: center; } }
+.sheet-backdrop.sheet-over-card { z-index: 40; }   /* the terms sheet opened from the player's card */
+/* The keys row marked .sheet-foot stays at the sheet's bottom, in view, under a 1 px rule that ends the body scrolling above it. */
+.sheet:has(.sheet-foot) { padding-bottom: 0; }   /* the offer sheet holds its foot inside a tab panel */
+.sheet-foot { position: sticky; bottom: 0; z-index: 1; margin-inline: -16px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--color-surface); border-top: 1px solid var(--color-line); }
+/* from 900 px wide the sheet stands centred, at most 640 px wide and 90 % of the height, over a flat black layer at 60 % that shows
+   the page behind it is not live; a tap on the layer does what it did before. */
+@media (min-width: 900px) {
+  .sheet-backdrop { align-items: center; background: rgb(0 0 0 / 0.6); }
+  .sheet { max-width: 640px; max-height: 90dvh; }
+}
