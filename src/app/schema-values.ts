@@ -32,6 +32,23 @@ export const COACH_KEYS: readonly string[] = listOf('person', 'coach')
 export const CHARACTERISTIC_KEYS: readonly string[] = listOf('person', 'coach', 'characteristics')
 export const SPELL_KEYS: readonly string[] = listOf('person', 'coach', 'spells', 0)
 export const SOURCE_KEYS: readonly string[] = listOf('person', 'sources', 0)
+export const TROPHY_KEYS: readonly string[] = listOf('club', 'trophies', 0)
+
+/** The club's fields, lists and values, read from the club schema. */
+export const CLUB_KEYS: readonly string[] = listOf('club')
+export const CLUB_COLOUR_KEYS: readonly string[] = listOf('club', 'colours')
+export const CLUB_CREST_KEYS: readonly string[] = listOf('club', 'crest')
+export const CLUB_CREST_PARTITIONS: readonly string[] = listOf('club', 'crest', 'partition')
+export const CLUB_CREST_CHARGES: readonly string[] = listOf('club', 'crest', 'charge')
+export const FORMER_NAME_KEYS: readonly string[] = listOf('club', 'formerNames', 0)
+export const KIT_ERA_KEYS: readonly string[] = listOf('club', 'kits', 0)
+export const KIT_KEYS: readonly string[] = listOf('club', 'kits', 0, 'home')
+export const KIT_PATTERNS: readonly string[] = listOf('club', 'kits', 0, 'home', 'pattern')
+
+/** The nation's fields and the manifest's fields, read from their schemas. */
+export const NATION_KEYS: readonly string[] = listOf('nation')
+export const MANIFEST_KEYS: readonly string[] = listOf('manifest')
+export const AREA_KEYS: readonly string[] = listOf('manifest', 'areas', 0)
 export const APPEARANCE = {
   build: listOf('person', 'appearance', 'build'),
   hairStyle: listOf('person', 'appearance', 'hairStyle'),

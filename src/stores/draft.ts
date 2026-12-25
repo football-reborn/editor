@@ -187,7 +187,18 @@ const productionCore = new DraftCore({
 })
 
 /** Writes every pending draft now, false when one could not be written; check, export, duplicate, rename and delete await it. */
-export const flushDrafts = (): Promise<boolean> => productionCore.flushAll()
+export const flushDrafts = (): Promise<boolean> => {
+  const others = [...flushers].map((flush) => flush())
+  return Promise.all([productionCore.flushAll(), ...others]).then((done) => done.every(Boolean))
+}
+
+const flushers = new Set<() => Promise<boolean>>()
+
+/** Adds a page's own pending write to flushDrafts; the function answers false when it could not write. Returns its removal. */
+export const onFlush = (flush: () => Promise<boolean>): (() => void) => {
+  flushers.add(flush)
+  return () => { flushers.delete(flush) }
+}
 
 /** The open record: its document, its change function, whether it is saved and whether it is missing from the almanac. */
 export function useRecord(key: string, folder: Folder, id: string): {

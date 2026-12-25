@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 
 import { t } from '../i18n/t.ts'
 
-export function ConfirmDialog({ id, title, text, confirm, busy, error, onConfirm, onCancel }: {
+export function ConfirmDialog({ id, title, text, confirm, busy, error, onConfirm, onCancel, children }: {
   id: string
   title: ReactNode
   text: string
@@ -15,6 +15,7 @@ export function ConfirmDialog({ id, title, text, confirm, busy, error, onConfirm
   error: string | null
   onConfirm: () => void
   onCancel: () => void
+  children?: ReactNode
 }) {
   const cancel = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -33,6 +34,7 @@ export function ConfirmDialog({ id, title, text, confirm, busy, error, onConfirm
       >
         <h2 id={`${id}-title`} className="t-heading m-0 mb-3">{title}</h2>
         <p id={`${id}-text`} className="m-0 mb-3" data-testid={`${id}-text`}>{text}</p>
+        {children}
         {error && <p role="alert" className="m-0 mb-2 text-danger" data-testid={`${id}-error`}>{error}</p>}
         <div className="sheet-foot flex flex-wrap justify-end gap-2">
           <button ref={cancel} type="button" className="btn btn-back" data-testid={`btn-${id}-cancel`} onClick={onCancel}>

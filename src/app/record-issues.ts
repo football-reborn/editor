@@ -19,8 +19,13 @@ export function recordIssues(kind: Folder, id: string, doc: Doc, content: IssueC
   const people = new Map<string, Doc>()
   const clubs = new Map<string, Doc>()
   const nations = new Map<string, Doc>()
+  if (kind === 'clubs') {
+    for (const [clubId, clubDoc] of content.clubs ?? []) clubs.set(clubId, clubDoc)
+    clubs.set(id, doc)
+    for (const [personId, personDoc] of content.people ?? []) people.set(personId, personDoc)
+    for (const [nationId, nationDoc] of content.nations ?? []) nations.set(nationId, nationDoc)
+  }
   if (kind === 'people') people.set(id, doc)
-  if (kind === 'clubs') clubs.set(id, doc)
   if (kind === 'nations') nations.set(id, doc)
   if (kind === 'people') {
     for (const ref of refsOf(doc)) {
@@ -47,7 +52,6 @@ export async function loadIssueContent(key: string, kind: Folder, id: string, do
   const clubs = new Map<string, Doc>()
   const nations = new Map<string, Doc>()
   if (kind === 'people') people.set(id, doc)
-  if (kind === 'clubs') clubs.set(id, doc)
   if (kind === 'nations') nations.set(id, doc)
   if (kind === 'people') {
     const teams = [...new Set(refsOf(doc).map((ref) => ref.team))]

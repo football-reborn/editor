@@ -81,7 +81,8 @@ export function personHead(id: string, doc: Doc): PersonHead {
 
 export function clubHead(id: string, doc: Doc): ClubHead {
   const colours = isDoc(doc.colours) ? doc.colours : null
-  return {
+  const crest = isDoc(doc.crest) ? doc.crest : null
+  const head: ClubHead = {
     id,
     name: text(doc.name) ?? id,
     country: text(doc.country) ?? '',
@@ -91,6 +92,11 @@ export function clubHead(id: string, doc: Doc): ClubHead {
     primary: text(colours?.primary) ?? null,
     secondary: text(colours?.secondary) ?? null,
   }
+  const partition = text(crest?.partition)
+  const charge = text(crest?.charge)
+  if (partition !== null) head.crestPartition = partition
+  if (charge !== null) head.crestCharge = charge
+  return head
 }
 
 export function nationHead(id: string, doc: Doc): NationHead {

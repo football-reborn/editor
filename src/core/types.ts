@@ -48,6 +48,9 @@ export interface ClubHead {
   playable: boolean
   primary: string | null
   secondary: string | null
+  /** The crest's partition and charge when the club holds them, for its list row. */
+  crestPartition?: string | null
+  crestCharge?: string | null
 }
 export interface NationHead { id: string; trophies: number }
 export interface Heads { people: PersonHead[]; clubs: ClubHead[]; nations: NationHead[] }

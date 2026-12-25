@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { DRAFT_DELAY_MS, DraftCore, type DraftSink, type DraftTimers } from '../src/stores/draft.ts'
+import { DRAFT_DELAY_MS, DraftCore, flushDrafts, onFlush, type DraftSink, type DraftTimers } from '../src/stores/draft.ts'
 import type { Doc, Folder } from '../src/core/types.ts'
 
 const tick = async (n = 1): Promise<void> => { for (let i = 0; i < n; i++) await Promise.resolve() }
@@ -148,4 +148,16 @@ test('a failed write sets error and the next change writes again', async () => {
   assert.equal(sink.writes.length, 1)
   assert.equal((sink.writes[0]!.doc.name as Doc).known, 'C')
   assert.equal(core.snapshot('k', 'people', 'p')?.state, 'saved')
+})
+
+test('flushDrafts waits for the pages\' own writes and answers false when one fails', async () => {
+  let written = false
+  const off = onFlush(async () => { written = true; return true })
+  assert.equal(await flushDrafts(), true)
+  assert.equal(written, true)
+  off()
+  const offBad = onFlush(async () => false)
+  assert.equal(await flushDrafts(), false)
+  offBad()
+  assert.equal(await flushDrafts(), true)
 })

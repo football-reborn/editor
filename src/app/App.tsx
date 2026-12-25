@@ -35,6 +35,8 @@ function ScreenView({ screen }: { screen: Screen }) {
     return <Export />
   }
   if (screen.name === 'record' && screen.tab === 'people') return <People />
+  if (screen.name === 'record' && screen.tab === 'clubs') return <Clubs />
+  if (screen.name === 'record' && screen.tab === 'nations') return <Nations />
   return null
 }
 

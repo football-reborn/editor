@@ -124,3 +124,37 @@
 .json-pre { margin: 0; padding: 8px; border: 1px solid var(--color-line); background: var(--color-bg); color: var(--color-text);
   font-family: var(--font-mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .honours-add { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--color-line); }
+
+/* the clubs list: the crest at the left, the name and its line in the middle, the main-club players at the right */
+.club-crest { display: flex; flex: none; align-items: center; justify-content: center; width: 28px; }
+.club-row-players { flex: none; min-width: 2ch; text-align: right; }
+
+/* the colour field: the native swatch beside the hex text */
+.colour-field { display: flex; align-items: center; gap: 8px; }
+.colour-swatch { width: var(--touch-min); height: var(--touch-min); flex: none; padding: 0; border: 1px solid var(--color-line);
+  background: var(--color-bg); cursor: pointer; }
+.colour-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.colour-swatch::-webkit-color-swatch { border: 0; }
+.colour-hex { flex: 1 1 0; min-width: 0; }
+
+/* the crest preview and the charge grid: flat crest drawings in buttons with their names */
+.crest-preview { display: flex; justify-content: center; padding: 8px 0; }
+.crest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; align-items: stretch; }
+.crest-choice { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: var(--touch-min);
+  padding: 6px 4px; border: 1px solid var(--color-line); background: var(--color-bg); color: var(--color-text); font: inherit;
+  text-align: center; cursor: pointer; }
+.crest-choice[aria-pressed='true'] { background: var(--color-raised); border-color: var(--color-own); }
+.crest-choice:focus-visible { background: var(--color-raised); }
+.crest-choice svg { display: block; }
+
+/* the kit cards and the kit drawing */
+.kit-card { display: flex; flex-direction: column; gap: 8px; }
+.kit-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: end; }
+@media (min-width: 900px) { .kit-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
+.kit-drawing { display: flex; justify-content: center; }
+.pm-shirt { display: block; width: 200px; max-width: 100%; min-width: 0; position: relative; }
+.pm-shirt svg { display: block; width: 100%; height: auto; }
+
+/* the trophies page line and the list of people who refer to a team */
+.trophy-page { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ref-list { max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
