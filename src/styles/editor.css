@@ -176,3 +176,8 @@
 /* the trophies page line and the list of people who refer to a team */
 .trophy-page { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ref-list { max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
+/* the Check tab's badge and the world sizes table's status cell */
+.tab-badge { position: absolute; top: 3px; right: 4px; padding: 1px 3px; background: var(--color-shade); color: var(--color-text);
+  font-size: 10px; line-height: 1.2; }
+.tab[aria-current='page'] .tab-badge { background: var(--color-accent); color: var(--color-on-accent); }
+.sizes-status { text-align: left; white-space: normal; }

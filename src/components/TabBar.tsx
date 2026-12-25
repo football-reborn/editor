@@ -3,6 +3,8 @@
 import { useNav, type Tab } from '../app/screens.ts'
 import type { Key } from '../i18n/en.ts'
 import { t } from '../i18n/t.ts'
+import { useAlmanacs } from '../stores/almanacs.ts'
+import { checkTabText, useChecks } from '../stores/checks.ts'
 
 const TABS: readonly Tab[] = ['people', 'clubs', 'nations', 'almanac', 'check', 'export']
 
@@ -24,6 +26,9 @@ const TabIcon = ({ halves }: { halves: [string, string] }) => (
 
 export function TabBar({ almanacKey, current }: { almanacKey: string; current?: Tab }) {
   const reset = useNav((n) => n.reset)
+  const info = useAlmanacs((s) => (s.openKey === almanacKey ? s.openInfo : null))
+  const result = useChecks((s) => s.results[almanacKey] ?? null)
+  const badge = info ? checkTabText(result, info.revision) : t('check.tab.unknown')
   return (
     <nav className="tabs foot-bar" aria-label={t('app.title')}>
       {TABS.map((tab) => {
@@ -35,6 +40,7 @@ export function TabBar({ almanacKey, current }: { almanacKey: string; current?: 
           >
             <TabIcon halves={ICON[tab]} />
             <span className="t-label">{t(`tab.${tab}` as Key)}</span>
+            {tab === 'check' && <span className="tab-badge t-data" data-testid="tab-check-badge">{badge}</span>}
           </button>
         )
       })}

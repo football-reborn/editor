@@ -5,7 +5,15 @@ import { create } from 'zustand'
 import { StoreError, openStore, type Store } from '../core/db.ts'
 import { clubHead, nationHead, personHead } from '../core/heads.ts'
 import type { AlmanacContent, AlmanacInfo, Doc, Folder, Heads, Skipped } from '../core/types.ts'
-import { createWorkerRpc, type ImportResult, type Progress, type RpcClient } from '../worker/client.ts'
+import {
+  createWorkerRpc,
+  type CheckResult,
+  type ExportBuildResult,
+  type ExportZipResult,
+  type ImportResult,
+  type Progress,
+  type RpcClient,
+} from '../worker/client.ts'
 import { flushDrafts } from './draft.ts'
 
 export const CHANNEL = 'almanac-editor'
@@ -168,6 +176,8 @@ export interface Almanacs {
   openInfo: AlmanacInfo | null
   openHeads: Heads | null
   openError: string | null
+  /** Grows when the open almanac's info was reread from the store, so the Manifest screen rereads its document. */
+  openSync: number
   load(): Promise<void>
   reload(): Promise<void>
   open(key: string): Promise<void>
@@ -186,6 +196,9 @@ export interface Almanacs {
   importFile(file: File): Promise<ImportResult>
   importFolder(files: { path: string; file: File }[]): Promise<ImportResult>
   importGitHub(repo: string, onProgress?: (progress: Progress) => void): Promise<ImportResult>
+  check(key: string, onProgress?: (progress: Progress) => void): Promise<CheckResult>
+  exportZip(key: string, withBuild: boolean, onProgress?: (progress: Progress) => void): Promise<ExportZipResult>
+  exportBuild(key: string, onProgress?: (progress: Progress) => void): Promise<ExportBuildResult>
 }
 
 export const useAlmanacs = create<Almanacs>((set, get) => {
@@ -228,6 +241,7 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
     openInfo: null,
     openHeads: null,
     openError: null,
+    openSync: 0,
 
     async load() {
       if (!get().supported) {
@@ -247,8 +261,8 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
         const store = await getStore()
         const [info, heads] = await Promise.all([store.info(key), store.heads(key)])
         if (get().openKey !== key) return
-        if (!info) set({ openInfo: null, openHeads: null, openError: 'gone' })
-        else set({ openInfo: info, openHeads: heads, openError: null })
+        if (!info) set({ openInfo: null, openHeads: null, openError: 'gone', openSync: get().openSync + 1 })
+        else set({ openInfo: info, openHeads: heads, openError: null, openSync: get().openSync + 1 })
       } catch (err) {
         if (get().openKey === key) set({ openError: errorCode(err) })
       }
@@ -379,6 +393,27 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
       const result = await worker().call('importGitHub', { repo }, onProgress)
       askPersistOnce()
       await refreshList()
+      announce()
+      return result
+    },
+
+    async check(key, onProgress) {
+      const result = await worker().call('check', { key }, onProgress)
+      await get().reload()
+      announce()
+      return result
+    },
+
+    async exportZip(key, withBuild, onProgress) {
+      const result = await worker().call('exportZip', { key, withBuild }, onProgress)
+      await get().reload()
+      announce()
+      return result
+    },
+
+    async exportBuild(key, onProgress) {
+      const result = await worker().call('exportBuild', { key }, onProgress)
+      await get().reload()
       announce()
       return result
     },

@@ -27,7 +27,7 @@ import { Panel } from './almanac-parts.tsx'
 
 const SAVE_DELAY_MS = 400
 
-function useManifest(key: string) {
+function useManifest(key: string, sync: number) {
   const [doc, setDoc] = useState<Doc | null>(null)
   const [state, setState] = useState<DraftState>('saved')
   const [missing, setMissing] = useState(false)
@@ -37,6 +37,9 @@ function useManifest(key: string) {
   const writing = useRef<Promise<void> | null>(null)
   const keyRef = useRef(key)
   keyRef.current = key
+  const syncRef = useRef(sync)
+  syncRef.current = sync
+  const seenSync = useRef(sync)
 
   const cancel = () => {
     if (timer.current !== null) {
@@ -96,6 +99,7 @@ function useManifest(key: string) {
   useEffect(() => {
     let live = true
     const effectKey = key
+    seenSync.current = syncRef.current
     cancel()
     latest.current = null
     saved.current = null
@@ -127,6 +131,33 @@ function useManifest(key: string) {
       }
     }
   }, [key])
+
+  // a check or an export may raise the stored manifest's formatVersion: reread it so no draft writes the old one back
+  useEffect(() => {
+    if (sync === seenSync.current) return undefined
+    seenSync.current = sync
+    const current = latest.current
+    if (!current) return undefined
+    let live = true
+    void getStore().then((store) => store.manifest(key)).then((manifest) => {
+      if (!live || manifest === null || !latest.current) return
+      if (latest.current === saved.current) {
+        latest.current = manifest
+        saved.current = manifest
+        setDoc(manifest)
+        setState('saved')
+      } else {
+        const storedVersion = manifest.formatVersion
+        const merged = latest.current.formatVersion === storedVersion
+          ? latest.current
+          : { ...latest.current, formatVersion: storedVersion }
+        saved.current = manifest
+        latest.current = merged
+        setDoc(merged)
+      }
+    }).catch(() => {})
+    return () => { live = false }
+  }, [key, sync])
 
   return { doc, state, missing, update, flush, saveNow, read }
 }
@@ -251,7 +282,8 @@ function BuildExtensionRowEditor({ row, index, onChange, onRemove }: {
 export function Manifest() {
   const screen = useNav(currentScreen)
   const key = screen.name === 'almanac' || screen.name === 'record' ? screen.key : ''
-  const { doc, state, missing, update, flush, saveNow, read } = useManifest(key)
+  const sync = useAlmanacs((s) => (s.openKey === key ? s.openSync : 0))
+  const { doc, state, missing, update, flush, saveNow, read } = useManifest(key, sync)
   const heads = useAlmanacs((s) => (s.openKey === key ? s.openHeads : null))
   const clubs = heads?.clubs ?? []
   const people = heads?.people ?? []
