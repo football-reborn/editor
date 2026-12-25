@@ -1,5 +1,5 @@
 // TabBar: the editor's six tabs, the icon over the label; each opens its tab of the current almanac, and the current one is
-// marked with aria-current.
+// marked with aria-current. On a record's page the current tab goes back to its list.
 import { useNav, type Tab } from '../app/screens.ts'
 import type { Key } from '../i18n/en.ts'
 import { t } from '../i18n/t.ts'
@@ -26,6 +26,7 @@ const TabIcon = ({ halves }: { halves: [string, string] }) => (
 
 export function TabBar({ almanacKey, current }: { almanacKey: string; current?: Tab }) {
   const reset = useNav((n) => n.reset)
+  const onRecord = useNav((n) => n.stack.at(-1)?.name === 'record')
   const info = useAlmanacs((s) => (s.openKey === almanacKey ? s.openInfo : null))
   const result = useChecks((s) => s.results[almanacKey] ?? null)
   const badge = info ? checkTabText(result, info.revision) : t('check.tab.unknown')
@@ -36,7 +37,7 @@ export function TabBar({ almanacKey, current }: { almanacKey: string; current?: 
         return (
           <button
             key={tab} type="button" className="tab" data-testid={`tab-${tab}`} aria-current={here ? 'page' : undefined}
-            onClick={here ? undefined : () => reset({ name: 'almanac', key: almanacKey, tab })}
+            onClick={here && !onRecord ? undefined : () => reset({ name: 'almanac', key: almanacKey, tab })}
           >
             <TabIcon halves={ICON[tab]} />
             <span className="t-label">{t(`tab.${tab}` as Key)}</span>
