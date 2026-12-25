@@ -1,0 +1,233 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
+
+import { openStore, StoreError } from '../src/core/db.ts'
+import type { AlmanacContent, Doc } from '../src/core/types.ts'
+
+function content(): AlmanacContent {
+  const person: Doc = {
+    name: { known: 'Dario Selvanotte' },
+    born: '1979-04-02',
+    nationality: 'ITA',
+    ['__proto__']: { kept: 1 },
+    extensions: { myApp: { x: 1 } },
+    odd: true,
+    player: {
+      role: 'forward',
+      mainPosition: 'CFW',
+      stature: 200,
+      mainClub: 'brackwater-rovers-1889',
+      career: [{ season: '1998/99', club: 'brackwater-rovers-1889' }],
+      honours: [{ team: 'brackwater-rovers-1889', competition: 'League Cup', season: '2000/01' }],
+    },
+  }
+  return {
+    manifest: { name: 'Made Up Legends', formatVersion: '1.1', extensions: { keep: 1 } },
+    people: new Map([['dario-selvanotte-1979', person]]),
+    clubs: new Map([
+      ['brackwater-rovers-1889', { name: 'Brackwater Rovers', country: 'ENG', founded: '1889', extensions: { myApp: { badge: 'gold' } } }],
+      ['sporting-valdenza-1921', { name: 'Sporting Valdenza', country: 'ITA', founded: '1921' }],
+    ]),
+    nations: new Map([['ENG', { trophies: [{ competition: 'League Cup', season: '2000/01' }] }]]),
+    extras: new Map([['README.md', new Uint8Array([1, 2, 3])], ['LICENSE', new Uint8Array([4])]]),
+  }
+}
+
+async function fresh() {
+  const factory = new IDBFactory()
+  return openStore(factory, 'test-' + Math.random(), IDBKeyRange)
+}
+
+test('create, list, info, manifest, heads, docs and content round trip', async () => {
+  const store = await fresh()
+  const info = await store.create(content(), { type: 'file', label: 'x.zip' })
+  assert.equal(info.revision, 1)
+  assert.equal(info.exported, null)
+  assert.equal(info.name, 'Made Up Legends')
+  assert.deepEqual([info.people, info.clubs, info.nations], [1, 2, 1])
+  assert.equal((await store.list())[0].key, info.key)
+  assert.deepEqual(await store.info(info.key), info)
+  assert.equal(await store.info('missing'), null)
+  assert.deepEqual((await store.manifest(info.key))?.extensions, { keep: 1 })
+  const heads = await store.heads(info.key)
+  assert.deepEqual(heads.people.map((p) => p.name), ['Dario Selvanotte'])
+  assert.deepEqual(heads.clubs.map((c) => c.id), ['brackwater-rovers-1889', 'sporting-valdenza-1921'])
+  assert.deepEqual(heads.nations, [{ id: 'ENG', trophies: 1 }])
+  const doc = await store.doc(info.key, 'people', 'dario-selvanotte-1979')
+  assert.equal(doc?.odd, true)
+  assert.equal(Object.hasOwn(doc ?? {}, '__proto__'), true)
+  assert.equal(await store.doc(info.key, 'people', 'nope'), null)
+  const all = await store.content(info.key)
+  assert.equal(all.manifest.name, 'Made Up Legends')
+  assert.equal(all.people.size, 1)
+  assert.equal(all.clubs.size, 2)
+  assert.equal(all.nations.size, 1)
+  assert.deepEqual([...all.extras.get('README.md') ?? []], [1, 2, 3])
+})
+
+test('atomic create leaves nothing when a value cannot be stored', async () => {
+  const store = await fresh()
+  const bad = content()
+  bad.clubs.set('broken-club', { name: 'Broken', fn: () => 1 })
+  await assert.rejects(
+    store.create(bad, { type: 'new', label: 'new' }),
+    (err: unknown) => err instanceof StoreError && err.code === 'failed',
+  )
+  assert.deepEqual(await store.list(), [])
+})
+
+test('mutations update counts, revision and changedAt, and markExported leaves revision alone', async () => {
+  const store = await fresh()
+  const info = await store.create(content(), { type: 'new', label: 'new' })
+  const before = await store.info(info.key)
+  assert.ok(before)
+  const updated = await store.put(info.key, 'clubs', 'new-club-2000', { name: 'New Club', country: 'ITA', custom: 1 })
+  assert.equal(updated, undefined)
+  const afterPut = await store.info(info.key)
+  assert.equal(afterPut?.clubs, 3)
+  assert.equal(afterPut?.revision, 2)
+  assert.ok((afterPut?.changedAt ?? 0) >= before.changedAt)
+  assert.deepEqual(await store.doc(info.key, 'clubs', 'new-club-2000'), { name: 'New Club', country: 'ITA', custom: 1 })
+  await store.put(info.key, 'clubs', 'new-club-2000', { name: 'New Club', country: 'ITA', custom: 2 })
+  assert.equal((await store.info(info.key))?.clubs, 3)
+  assert.equal((await store.info(info.key))?.revision, 3)
+  await assert.rejects(
+    store.add(info.key, 'clubs', 'new-club-2000', { name: 'Dup' }),
+    (err: unknown) => err instanceof StoreError && err.code === 'exists',
+  )
+  await store.add(info.key, 'clubs', 'another-club-2001', { name: 'Another' })
+  assert.equal((await store.info(info.key))?.clubs, 4)
+  await store.removeDoc(info.key, 'clubs', 'another-club-2001')
+  const afterRemove = await store.info(info.key)
+  assert.equal(afterRemove?.clubs, 3)
+  assert.equal(afterRemove?.revision, 5)
+  await store.putManifest(info.key, { name: 'Renamed Almanac', formatVersion: '1.1' })
+  const afterManifest = await store.info(info.key)
+  assert.equal(afterManifest?.name, 'Renamed Almanac')
+  assert.equal(afterManifest?.revision, 6)
+  const rev = afterManifest?.revision ?? 0
+  const changed = afterManifest?.changedAt ?? 0
+  await store.markExported(info.key, rev)
+  const afterExport = await store.info(info.key)
+  assert.equal(afterExport?.revision, rev)
+  assert.equal(afterExport?.changedAt, changed)
+  assert.equal(afterExport?.exported?.revision, rev)
+  assert.equal(typeof afterExport?.exported?.at, 'number')
+  assert.equal((await store.manifest(info.key))?.name, 'Renamed Almanac')
+})
+
+test('putMany writes in one transaction and counts only new ids', async () => {
+  const store = await fresh()
+  const info = await store.create(content(), { type: 'new', label: 'new' })
+  const rev = info.revision
+  await store.putMany(info.key, [
+    { folder: 'clubs', id: 'third-club-1930', doc: { name: 'Third Club', country: 'ENG' } },
+    { folder: 'clubs', id: 'brackwater-rovers-1889', doc: { name: 'Brackwater Rovers', country: 'ENG', changed: true } },
+    { folder: 'people', id: 'new-person-2000', doc: { name: { known: 'New Person' }, born: '2000' } },
+  ])
+  const next = await store.info(info.key)
+  assert.equal(next?.clubs, 3)
+  assert.equal(next?.people, 2)
+  assert.equal(next?.revision, rev + 1)
+  assert.equal((await store.doc(info.key, 'clubs', 'brackwater-rovers-1889'))?.changed, true)
+  assert.equal((await store.doc(info.key, 'people', 'new-person-2000'))?.born, '2000')
+})
+
+test('whoRefers finds people by team, with and without a trophy', async () => {
+  const store = await fresh()
+  const info = await store.create(content(), { type: 'new', label: 'new' })
+  const all = await store.whoRefers(info.key, 'brackwater-rovers-1889')
+  assert.equal(all.length, 1)
+  assert.equal(all[0].id, 'dario-selvanotte-1979')
+  assert.equal(all[0].name, 'Dario Selvanotte')
+  assert.deepEqual(all[0].refs.map((r) => r.kind), ['mainClub', 'career', 'honour'])
+  const cup = await store.whoRefers(info.key, 'brackwater-rovers-1889', { competition: 'League Cup', season: '2000/01' })
+  assert.equal(cup.length, 1)
+  assert.deepEqual(cup[0].refs.map((r) => r.kind), ['honour'])
+  assert.equal(cup[0].refs[0].label, 'League Cup 2000/01')
+  assert.deepEqual(await store.whoRefers(info.key, 'brackwater-rovers-1889', { competition: 'League Cup', season: '1999/00' }), [])
+  assert.deepEqual(await store.whoRefers(info.key, 'ITA'), [])
+})
+
+test('renameDoc moves a club, rewrites people in one transaction, and keeps extras and unknown fields', async () => {
+  const store = await fresh()
+  const info = await store.create(content(), { type: 'new', label: 'new' })
+  await assert.rejects(store.renameDoc(info.key, 'clubs', 'brackwater-rovers-1889', 'sporting-valdenza-1921'),
+    (err: unknown) => err instanceof StoreError && err.code === 'exists')
+  const rewritten = await store.renameDoc(info.key, 'clubs', 'brackwater-rovers-1889', 'brackwater-rovers-1889-new')
+  assert.equal(rewritten, 1)
+  assert.equal(await store.doc(info.key, 'clubs', 'brackwater-rovers-1889'), null)
+  const club = await store.doc(info.key, 'clubs', 'brackwater-rovers-1889-new')
+  assert.deepEqual(club?.extensions, { myApp: { badge: 'gold' } })
+  const person = await store.doc(info.key, 'people', 'dario-selvanotte-1979')
+  assert.equal(Object.hasOwn(person ?? {}, '__proto__'), true)
+  assert.deepEqual(person?.extensions, { myApp: { x: 1 } })
+  const player = person?.player as Doc
+  assert.equal(player.mainClub, 'brackwater-rovers-1889-new')
+  assert.equal(((player.career as Doc[])[0]).club, 'brackwater-rovers-1889-new')
+  assert.equal(((player.honours as Doc[])[0]).team, 'brackwater-rovers-1889-new')
+  const heads = await store.heads(info.key)
+  const head = heads.people[0]
+  assert.deepEqual(head.teams, ['brackwater-rovers-1889-new'])
+  assert.equal(head.mainClub, 'brackwater-rovers-1889-new')
+  assert.deepEqual(heads.clubs.map((c) => c.id), ['brackwater-rovers-1889-new', 'sporting-valdenza-1921'])
+  assert.equal((await store.info(info.key))?.clubs, 2)
+  assert.equal((await store.info(info.key))?.revision, 2)
+  const renamedPerson = await store.renameDoc(info.key, 'people', 'dario-selvanotte-1979', 'dario-selvanotte-1979-new')
+  assert.equal(renamedPerson, 0)
+  assert.equal((await store.doc(info.key, 'people', 'dario-selvanotte-1979-new'))?.born, '1979-04-02')
+  assert.equal((await store.heads(info.key)).people[0].id, 'dario-selvanotte-1979-new')
+})
+
+test('duplicate copies files, heads and extras and changes name and origin', async () => {
+  const store = await fresh()
+  const info = await store.create(content(), { type: 'file', label: 'x.zip' })
+  await store.markExported(info.key, 1)
+  const copy = await store.duplicate(info.key, 'Copy Name')
+  assert.notEqual(copy.key, info.key)
+  assert.equal(copy.name, 'Copy Name')
+  assert.deepEqual(copy.origin, { type: 'copy', label: 'Made Up Legends' })
+  assert.equal(copy.exported, null)
+  assert.deepEqual([copy.people, copy.clubs, copy.nations], [1, 2, 1])
+  assert.equal((await store.manifest(copy.key))?.name, 'Copy Name')
+  assert.equal((await store.manifest(copy.key))?.extensions && ((await store.manifest(copy.key))?.extensions as Doc).keep, 1)
+  assert.equal((await store.doc(copy.key, 'people', 'dario-selvanotte-1979'))?.odd, true)
+  assert.equal((await store.heads(copy.key)).people.length, 1)
+  assert.deepEqual([...(await store.content(copy.key)).extras.get('LICENSE') ?? []], [4])
+  assert.equal((await store.list()).length, 2)
+})
+
+test('remove deletes everything and later changes reject gone', async () => {
+  const store = await fresh()
+  const info = await store.create(content(), { type: 'new', label: 'new' })
+  await store.remove(info.key)
+  assert.equal(await store.info(info.key), null)
+  assert.equal(await store.manifest(info.key), null)
+  assert.deepEqual(await store.heads(info.key), { people: [], clubs: [], nations: [] })
+  const gone = (err: unknown) => err instanceof StoreError && err.code === 'gone'
+  await assert.rejects(store.put(info.key, 'clubs', 'x', { name: 'x' }), gone)
+  await assert.rejects(store.add(info.key, 'clubs', 'x', { name: 'x' }), gone)
+  await assert.rejects(store.putManifest(info.key, { name: 'x' }), gone)
+  await assert.rejects(store.markExported(info.key, 1), gone)
+  await assert.rejects(store.duplicate(info.key, 'x'), gone)
+  await assert.rejects(store.putMany(info.key, []), gone)
+  await assert.rejects(store.renameDoc(info.key, 'clubs', 'a', 'b'), gone)
+  await assert.rejects(store.content(info.key), gone)
+})
+
+test('malformed documents never throw when stored or read', async () => {
+  const store = await fresh()
+  const info = await store.create({
+    manifest: {},
+    people: new Map([['odd-1', { name: 7, born: [], player: { mainClub: 5, career: 'bad', honours: [null] }, coach: 'yes' }]]),
+    clubs: new Map([['odd-club', { colours: 3, playable: 'no' }]]),
+    nations: new Map([['XXX', { trophies: 'bad' }]]),
+    extras: new Map(),
+  }, { type: 'new', label: 'new' })
+  const heads = await store.heads(info.key)
+  assert.equal(heads.people[0].name, 'odd-1')
+  assert.equal(heads.clubs[0].playable, true)
+  assert.equal(heads.nations[0].trophies, 0)
+  assert.equal((await store.whoRefers(info.key, '5')).length, 0)
+})
