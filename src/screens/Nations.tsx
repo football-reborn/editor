@@ -290,7 +290,7 @@ function NationRow({ head, current, onOpen }: { head: NationHead; current: boole
           <span className="block truncate font-semibold" data-testid="nation-row-name">{countryName(head.id)}</span>
           <span className="t-label people-row-sub text-muted" data-testid="nation-row-sub">{head.id}</span>
         </span>
-        <span className="t-data" aria-label={label} data-testid={`nation-row-trophies-${head.id}`}>{formatCount(head.trophies)}</span>
+        <span className="t-label row-count text-muted" data-testid={`nation-row-trophies-${head.id}`}>{label}</span>
       </button>
     </li>
   )

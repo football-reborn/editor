@@ -593,6 +593,8 @@ export const en = {
   'clubs.game.all': 'All',
   'clubs.country.all': 'All countries',
   'clubs.area.all': 'All areas',
+  'clubs.players.one': '{n} player',
+  'clubs.players.other': '{n} players',
   'clubs.main-players.one': '{n} player with this main club',
   'clubs.main-players.other': '{n} players with this main club',
   'club.playable': 'In the game\'s worlds',

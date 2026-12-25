@@ -51,6 +51,7 @@
 .people-row[aria-current='true'] { background: var(--color-raised); }
 .people-row[aria-current='true']::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--color-own); }
 .people-row-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: 0.02em; font-stretch: 87.5%; }
+.row-count { flex: none; white-space: nowrap; text-transform: none; letter-spacing: 0.02em; }
 .people-choose { padding: 24px 0; }
 
 /* a person's head and tabs */
@@ -145,7 +146,6 @@
 .honours-add { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--color-line); }
 
 /* the clubs list: the crest at the left, the name and its line in the middle, the main-club players at the right */
-.club-crest { display: flex; flex: none; align-items: center; justify-content: center; width: 28px; }
 .club-row-players { flex: none; min-width: 2ch; text-align: right; }
 
 /* the colour field: the native swatch beside the hex text */

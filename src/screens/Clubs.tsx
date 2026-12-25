@@ -186,8 +186,8 @@ export function Clubs() {
                     <span className="block truncate font-semibold" data-testid="club-row-name">{head.name}</span>
                     <span className="t-label people-row-sub text-muted" data-testid="club-row-sub">{clubSubtitle(head)}</span>
                   </span>
-                  <span className="t-data club-row-players" aria-label={countLabel} data-testid={`club-row-players-${head.id}`}>
-                    {formatCount(count)}
+                  <span className="t-label row-count club-row-players text-muted" aria-label={countLabel} data-testid={`club-row-players-${head.id}`}>
+                    {t(`clubs.players.${count === 1 ? 'one' : 'other'}` as Key, { n: formatCount(count), count })}
                   </span>
                 </button>
               </li>
