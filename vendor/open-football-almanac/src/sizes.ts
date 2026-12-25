@@ -14,7 +14,8 @@
 // A club with `playable` false stays in the almanac and in the first line's count, but is kept out of every world: it is
 // not counted against the clubs a world needs. When the manifest names areas and at least one player's main club names
 // one, the almanac's own areas are in use: the report counts in each area the clubs that are not kept out and are some
-// player's main club, and a world takes the L areas with the most of them, 20 to a league or 40 with a second division.
+// player's main club, and a world takes the L areas with the most of them, 20 to a league or 43 with a second division: the 40 that play
+// and the 3 that come in when the season's last 3 leave the world (WM-128). Without areas a world wants as many in all.
 // A world with more leagues than the almanac has areas is never filled alone.
 import type { AlmanacFiles } from './read.ts'
 
@@ -27,6 +28,8 @@ export const POOL_SURPLUS = 1.2
 export const ACADEMY_SEASONS = 2
 export const COOLDOWN_SEASONS = 3
 export const LEAGUE_CLUBS = 20
+/** WM-128: the clubs that enter a league with a second division at the end of a season, in the place of its last 3. */
+export const ENTERING_CLUBS = 3
 /** WM-14: the lowest stature the game draws, 4 stars. */
 export const DRAWN_STATURE = 128
 
@@ -106,11 +109,12 @@ export function sizeReport(files: AlmanacFiles): SizeReport {
   const sizes = SIZES.map(({ leagues, secondDivision }) => {
     const perLeague = LEAGUE_CLUBS * (secondDivision ? 2 : 1)
     const worldClubs = leagues * perLeague
+    const wanted = perLeague + (secondDivision ? ENTERING_CLUBS : 0)
     const need = Object.fromEntries(ROLES.map((r) => [r, Math.ceil(PER_CLUB[r] * worldClubs - 1e-9)])) as Record<Role, number>
     const missingLeagues = largest ? Math.max(leagues - largest.length, 0) : 0
     const missingClubs = largest
-      ? largest.slice(0, leagues).reduce((sum, count) => sum + Math.max(perLeague - count, 0), 0)
-      : Math.max(worldClubs - playable.length, 0)
+      ? largest.slice(0, leagues).reduce((sum, count) => sum + Math.max(wanted - count, 0), 0)
+      : Math.max(leagues * wanted - playable.length, 0)
     const fillsPlayers = ROLES.every((r) => drawn[r] >= need[r])
     const fillsClubs = missingLeagues === 0 && missingClubs === 0
     return { leagues, secondDivision, clubs: worldClubs, need, fillsPlayers, fillsClubs, missingClubs, missingLeagues, fillsAlone: fillsPlayers && fillsClubs }

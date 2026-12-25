@@ -1,10 +1,10 @@
 {
   "repository": "https://github.com/football-reborn/open-football-almanac",
-  "commit": "479e3376f44c6493f977c0c395ba20ff1aff1c0a",
+  "commit": "3bc209a7cf07ed1d9016ba1443bca7c69f0d6725",
   "files": {
     "LICENSE": "6ce7cf766f5e36e8672c5cc2e6af28f30c352e729b5b9ab6be4713d5c6149a3c",
-    "docs/authors-guide.md": "c145a7cc17922a98eb5d398acd98e52af57d216c172064f28fa403de25bc080c",
-    "docs/format.md": "9c20c4472dcb84c922e40e7fe24bded118a39b4c20c3342325c0115d81b01cf3",
+    "docs/authors-guide.md": "05beda08f6636a172dbbbb6a54e3c26da5b3609b69222409314cfb2962a17571",
+    "docs/format.md": "8d3822764a7f7bbd80d894843bd7c0de046545cb9797a38fbd943c9438a5ad64",
     "package.json": "7dbddf5ece07e589434279328c25080c875cb7962eda3dd4bc604ba0c3a1f397",
     "schemas/built.schema.json": "ea4171d3d8f7a291f7966e1d644655779bd6b08cfbe700530302bd0532d894dd",
     "schemas/club.schema.json": "e680bc2c9cb32eda00d73e5b20b61ec4356835912c6ec0e1677e4582e9889f07",
@@ -21,7 +21,7 @@
     "src/read.ts": "3adaf9367ec7124871c5459d5fb4f9474cfa36b6b710ee9d9cac391dcbc96e77",
     "src/schema.ts": "8b93420b8683d56d50e6845a69e013df91ca297d6de5f8e411466a149affd9da",
     "src/sha256.ts": "8eadeb790c67bf9d4839991617a82ca9da21ed529894f59b9c1a01204948f06b",
-    "src/sizes.ts": "c5e640160a4bf8f857250f5ce91d29adf53085b6b3eb8bffaef29b27c6b78194",
+    "src/sizes.ts": "3f13bb98d311ac9c18d1f4ff7346676f34ee0accaf5f0309f3970082ad108bc3",
     "src/validate.ts": "b2b51d8d6046a287dfea088ff00559ca8fc89cc0646be86161d240eea44b016f"
   }
 }

@@ -186,7 +186,7 @@ An almanac of one country fills one of these areas and leaves the others to inve
 ```
 
 - Give an `area` to every club that is some player's `mainClub`; the validator refuses an almanac that gives it to some of them only.
-- Give each area at least 20 clubs with a heritage of 1 or more, or 40 for a world with second divisions. An almanac with two areas holds the clubs of two leagues.
+- Give each area at least 20 clubs with a heritage of 1 or more, or 43 for a world with second divisions: the 40 that play and the 3 that enter at the end of each season. An almanac with two areas holds the clubs of two leagues.
 - The name is shown as you write it, in every language.
 
 A game or a version of it written before the field ignores it and places the clubs by country, so choose each club's `country` with care all the same.
