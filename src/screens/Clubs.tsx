@@ -1,5 +1,5 @@
 // Clubs: the list of clubs with its search, filters, sort and New club dialog, and the open record beside it from 900 px or
-// alone with a back link on the phone. The filters, sort and list scroll stay while moving between records.
+// alone with a back button in its head on the phone. The filters, sort and list scroll stay while moving between records.
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 
 import { currentScreen, useNav } from '../app/screens.ts'
@@ -114,7 +114,27 @@ export function Clubs() {
             {t('clubs.new')}
           </button>
         </div>
-        <FilterFold id="clubs" filters={summary} onReset={resetFilters}>
+        <FilterFold
+          id="clubs" filters={summary} onReset={resetFilters}
+          tools={(
+            <div className="people-tools">
+              <div className="people-sort">
+                <SelectField
+                  label={t('clubs.sort')} value={filters.sort} id="clubs-sort"
+                  options={[
+                    { value: 'name', label: `${t('clubs.sort')}: ${t('clubs.sort.name')}` },
+                    { value: 'players', label: `${t('clubs.sort')}: ${t('clubs.sort.players')}` },
+                    { value: 'founded', label: `${t('clubs.sort')}: ${t('clubs.sort.founded')}` },
+                  ]}
+                  onChange={(value) => setFilters({ sort: value as ClubSort })}
+                />
+              </div>
+              <p className="t-label people-count m-0 text-muted" data-testid="clubs-count" data-total={clubs.length}>
+                {clubsCount(rows.length, clubs.length)}
+              </p>
+            </div>
+          )}
+        >
           <SelectField
             label={t('clubs.filter.country')} value={filters.country} id="clubs-filter-country"
             options={[
@@ -143,23 +163,11 @@ export function Clubs() {
             onChange={(value) => setFilters({ playable: value as ClubPlayableFilter })}
           />
         </FilterFold>
-        <div className="people-tools">
-          <SelectField
-            label={t('clubs.sort')} value={filters.sort} id="clubs-sort"
-            options={[
-              { value: 'name', label: t('clubs.sort.name') },
-              { value: 'players', label: t('clubs.sort.players') },
-              { value: 'founded', label: t('clubs.sort.founded') },
-            ]}
-            onChange={(value) => setFilters({ sort: value as ClubSort })}
-          />
-          <p className="t-label people-count m-0 text-muted" data-testid="clubs-count" data-total={clubs.length}>
-            {clubsCount(rows.length, clubs.length)}
-          </p>
-        </div>
       </div>
       {notice && <Toast text={notice} />}
-      {clubs.length === 0 && <EmptyState text={t('clubs.empty-all')} testId="clubs-empty" />}
+      {clubs.length === 0 && (
+        <EmptyState text={`${t('clubs.empty-all')} ${t('clubs.empty-add')}`} testId="clubs-empty" />
+      )}
       {clubs.length > 0 && rows.length === 0 && (
         <EmptyState text={t('clubs.empty')} action={t('filters.reset')} onAction={resetAll} testId="clubs-empty" />
       )}
@@ -208,7 +216,7 @@ export function Clubs() {
             <ClubRecord almanacKey={key} id={recordId} at={at} wide={wide} onBack={backToList} />
           </div>
         )}
-        {wide && !recordId && <p className="people-choose m-0 text-muted" data-testid="clubs-choose">{t('clubs.choose')}</p>}
+        {wide && !recordId && rows.length > 0 && <p className="people-choose m-0 text-muted" data-testid="clubs-choose">{t('clubs.choose')}</p>}
       </div>
       {newOpen && (
         <NewClubDialog

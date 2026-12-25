@@ -1,5 +1,5 @@
-// A club's record: the head with its actions, the issues, the section tabs and the Club section for now. Changes save through
-// the draft store; the issues are read from the validator 500 ms after a change.
+// A club's record: the head with its actions (a sheet on the phone), the issues, the section tabs and the Club section for now.
+// Changes save through the draft store; the issues are read from the validator 500 ms after a change.
 import { useEffect, useMemo, useState } from 'react'
 
 import { flushDrafts, useRecord } from '../../stores/draft.ts'
@@ -9,6 +9,7 @@ import { loadIssueContent, recordIssues } from '../../app/record-issues.ts'
 import { clubIdProblem, foundedYear, unknownFieldsOfClub } from '../../app/club-edit.ts'
 import { manifestAreas, type AreaRow } from '../../app/manifest-edit.ts'
 import type { IdProblem } from '../../app/new-person.ts'
+import { requestRowOpen } from '../../app/row-summaries.ts'
 import type { Refusal } from '../../core/format.ts'
 import type { Doc } from '../../core/types.ts'
 import { int, text } from '../../core/values.ts'
@@ -38,11 +39,12 @@ const idErrorKey = (problem: IdProblem, year: number | null): string | null => {
   return t('new-club.id.taken')
 }
 
-function focusPointer(pointer: string): void {
+function focusPointer(pointer: string, tries = 2): void {
   if (pointer === '') {
     document.querySelector<HTMLElement>('[data-club-head]')?.focus()
     return
   }
+  requestRowOpen(pointer)
   const segments = pointer.split('/').filter((s) => s !== '')
   for (let i = segments.length; i > 0; i--) {
     const path = '/' + segments.slice(0, i).join('/')
@@ -52,6 +54,10 @@ function focusPointer(pointer: string): void {
       el.scrollIntoView?.({ block: 'center' })
       return
     }
+  }
+  if (tries > 0) {
+    requestAnimationFrame(() => focusPointer(pointer, tries - 1))
+    return
   }
   document.querySelector<HTMLElement>('[data-club-head]')?.focus()
 }
@@ -74,6 +80,7 @@ export function ClubRecord({ almanacKey, id, at, wide, onBack }: {
   const [section, setSection] = useState<ClubSectionId>('club')
   const [areas, setAreas] = useState<AreaRow[]>([])
   const [almanacYear, setAlmanacYear] = useState(() => new Date().getFullYear())
+  const [actionsOpen, setActionsOpen] = useState(false)
   const [changeIdOpen, setChangeIdOpen] = useState(false)
   const [newId, setNewId] = useState(id)
   const [idBusy, setIdBusy] = useState(false)
@@ -214,27 +221,37 @@ export function ClubRecord({ almanacKey, id, at, wide, onBack }: {
 
   return (
     <div className="flex flex-col gap-4" data-testid="club-record" data-id={id}>
-      {!wide && (
-        <button type="button" className="btn btn-back self-start" data-testid="btn-back-clubs" onClick={onBack}>
-          <Icon name="back" />{t('clubs.back')}
-        </button>
-      )}
       <section className="person-head panel" data-testid="club-head" data-club-head="" tabIndex={-1} aria-labelledby="club-head-name">
-        <div className="person-head-text">
+        <div className="person-head-top">
+          {!wide && (
+            <button type="button" className="btn btn-back person-head-back" data-testid="btn-back-clubs" onClick={onBack}>
+              <Icon name="back" />{t('clubs.back')}
+            </button>
+          )}
           <h2 id="club-head-name" className="person-head-name" data-testid="club-name">{displayName}</h2>
+          {wide ? (
+            <div className="person-head-keys">
+              <button type="button" className="btn" data-testid="btn-club-change-id" onClick={() => setChangeIdOpen(true)}>
+                {t('person.change-id')}
+              </button>
+              <button
+                type="button" className="btn text-danger" data-testid="btn-club-delete"
+                onClick={openDelete}
+              >{t('person.delete')}</button>
+            </div>
+          ) : (
+            <button
+              type="button" className="btn person-head-actions" data-testid="btn-club-actions"
+              onClick={() => setActionsOpen(true)}
+            >{t('person.actions')}</button>
+          )}
+        </div>
+        <div className="person-head-meta">
           <p className="t-data m-0 text-muted" data-testid="club-id">{id}</p>
           <p
             role="status" aria-live="polite" data-testid="club-state" data-state={state}
             className={`t-label m-0 ${state === 'error' ? 'text-danger' : 'text-muted'}`}
           >{state === 'saved' ? t('person.saved') : state === 'saving' ? t('person.saving') : t('person.save-error')}</p>
-        </div>
-        <div className="person-head-keys">
-          <button type="button" className="btn" data-testid="btn-club-delete" onClick={openDelete}>
-            {t('person.delete')}
-          </button>
-          <button type="button" className="btn" data-testid="btn-club-change-id" onClick={() => setChangeIdOpen(true)}>
-            {t('person.change-id')}
-          </button>
         </div>
       </section>
 
@@ -279,6 +296,21 @@ export function ClubRecord({ almanacKey, id, at, wide, onBack }: {
       )}
       {section === 'players' && <PlayersSection almanacKey={almanacKey} id={id} people={people} />}
       {section === 'sources' && <SourcesSection key={id} doc={doc} change={change} other={unknownFieldsOfClub(doc)} />}
+
+      {actionsOpen && (
+        <Sheet id="club-actions" title={t('person.actions')} onClose={() => setActionsOpen(false)}>
+          <div className="record-actions">
+            <button
+              type="button" className="btn record-action" data-testid="btn-club-change-id"
+              onClick={() => { setActionsOpen(false); setChangeIdOpen(true) }}
+            >{t('person.change-id')}</button>
+            <button
+              type="button" className="btn record-action record-action-danger text-danger" data-testid="btn-club-delete"
+              onClick={() => { setActionsOpen(false); openDelete() }}
+            >{t('person.delete')}</button>
+          </div>
+        </Sheet>
+      )}
 
       {changeIdOpen && (
         <Sheet

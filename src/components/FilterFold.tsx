@@ -1,18 +1,19 @@
-// FilterFold: below the desktop width a screen's filter panel folds behind one Filters button that shows how many of its filters
-// are set, with a one-line summary of them and Reset beside it. The panel stays mounted while folded; from 1000 px the bar is
-// hidden and the panel shows whole.
+// FilterFold: a screen's filter panel folds behind one Filters button that shows how many filters are set, with optional tools
+// such as a sort in the same row, and a one-line summary of the filters with Reset under it when filters are set. From 1000 px
+// the bar is hidden and the panel shows whole unless a screen keeps the bar.
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { t } from '../i18n/t.ts'
 import type { Filters } from '../app/filters.ts'
 
-export function FilterFold({ id, filters, onReset, open: held, onOpen, sheet, children }: {
+export function FilterFold({ id, filters, onReset, open: held, onOpen, sheet, tools, children }: {
   id: string
   filters: Filters
   onReset: () => void
   open?: boolean
   onOpen?: (open: boolean) => void
   sheet?: { title: string; done: string }
+  tools?: ReactNode
   children: ReactNode
 }) {
   const [own, setOwn] = useState(false)
@@ -67,10 +68,20 @@ export function FilterFold({ id, filters, onReset, open: held, onOpen, sheet, ch
           {t('filters.open')}
           {count > 0 && <span className="filter-count t-data" data-testid={`${id}-filters-count`} aria-hidden="true">{count}</span>}
         </button>
-        {!open && <p className="filter-fold-summary m-0" data-testid={`${id}-filters-summary`}>{summary}</p>}
-        {count > 0 && <button type="button" className="btn-text" data-testid={`btn-${id}-filters-reset`} onClick={onReset}>{t('filters.reset')}</button>}
+        {tools}
       </div>
-      <div id={`${id}-filters-panel`} className="filter-fold-panel" data-testid={`${id}-filters-panel`}>{children}</div>
+      {!open && count > 0 && (
+        <div className="filter-fold-meta">
+          <p className="filter-fold-summary m-0" data-testid={`${id}-filters-summary`}>{summary}</p>
+          <button type="button" className="btn-text" data-testid={`btn-${id}-filters-reset`} onClick={onReset}>{t('filters.reset')}</button>
+        </div>
+      )}
+      <div id={`${id}-filters-panel`} className="filter-fold-panel" data-testid={`${id}-filters-panel`}>
+        {children}
+        {open && count > 0 && (
+          <button type="button" className="btn-text" data-testid={`btn-${id}-filters-reset`} onClick={onReset}>{t('filters.reset')}</button>
+        )}
+      </div>
     </div>
   )
 }

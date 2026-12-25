@@ -1,5 +1,5 @@
 // People: the list of people with its search, filters, sort and New person dialog, and the open record beside it from 900 px or
-// alone with a back link on the phone. The filters, sort and list scroll stay while moving between records.
+// alone with a back button in its head on the phone. The filters, sort and list scroll stay while moving between records.
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 
@@ -125,7 +125,27 @@ export function People() {
             {t('people.new')}
           </button>
         </div>
-        <FilterFold id="people" filters={summary} onReset={resetFilters}>
+        <FilterFold
+          id="people" filters={summary} onReset={resetFilters}
+          tools={(
+            <div className="people-tools">
+              <div className="people-sort">
+                <SelectField
+                  label={t('people.sort')} value={filters.sort} id="people-sort"
+                  options={[
+                    { value: 'name', label: `${t('people.sort')}: ${t('people.sort.name')}` },
+                    { value: 'stature', label: `${t('people.sort')}: ${t('people.sort.stature')}` },
+                    { value: 'birth', label: `${t('people.sort')}: ${t('people.sort.birth')}` },
+                  ]}
+                  onChange={(value) => setFilters({ sort: value as PeopleSort })}
+                />
+              </div>
+              <p className="t-label people-count m-0 text-muted" data-testid="people-count" data-total={people.length}>
+                {peopleCount(rows.length, people.length)}
+              </p>
+            </div>
+          )}
+        >
           <SelectField
             label={t('people.filter.profile')} value={filters.profile} id="people-filter-profile"
             options={[
@@ -161,22 +181,10 @@ export function People() {
             onChange={(value) => setFilters({ club: value })}
           />
         </FilterFold>
-        <div className="people-tools">
-          <SelectField
-            label={t('people.sort')} value={filters.sort} id="people-sort"
-            options={[
-              { value: 'name', label: t('people.sort.name') },
-              { value: 'stature', label: t('people.sort.stature') },
-              { value: 'birth', label: t('people.sort.birth') },
-            ]}
-            onChange={(value) => setFilters({ sort: value as PeopleSort })}
-          />
-          <p className="t-label people-count m-0 text-muted" data-testid="people-count" data-total={people.length}>
-            {peopleCount(rows.length, people.length)}
-          </p>
-        </div>
       </div>
-      {people.length === 0 && <EmptyState text={t('people.empty-all')} testId="people-empty" />}
+      {people.length === 0 && (
+        <EmptyState text={`${t('people.empty-all')} ${t('people.empty-add')}`} testId="people-empty" />
+      )}
       {people.length > 0 && rows.length === 0 && (
         <EmptyState text={t('people.empty')} action={t('filters.reset')} onAction={resetAll} testId="people-empty" />
       )}
@@ -224,7 +232,7 @@ export function People() {
             <PersonRecord almanacKey={key} id={recordId} at={at} wide={wide} onBack={backToList} />
           </div>
         )}
-        {wide && !recordId && <p className="people-choose m-0 text-muted" data-testid="people-choose">{t('people.choose')}</p>}
+        {wide && !recordId && rows.length > 0 && <p className="people-choose m-0 text-muted" data-testid="people-choose">{t('people.choose')}</p>}
       </div>
       {newOpen && (
         <NewPersonDialog

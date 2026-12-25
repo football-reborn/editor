@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 
 import { addTrophyToTeam, teamFolderOf, trophiesOfTeam, trophyId } from '../../app/person-edit.ts'
+import { honourSummary } from '../../app/row-summaries.ts'
 import type { ClubHead, Doc } from '../../core/types.ts'
 import { text } from '../../core/values.ts'
 import { RowsEditor } from '../../components/RowsEditor.tsx'
@@ -172,6 +173,7 @@ export function HonoursRows({ almanacKey, clubs, rows, onChange, pointer, label,
   return (
     <RowsEditor<Doc>
       label={label} rows={rows} pointer={pointer} addLabel={addLabel}
+      summary={(row) => honourSummary(row, clubs)}
       newRow={() => ({})}
       onChange={onChange}
       renderRow={(row, set, index, replace) => (

@@ -1,5 +1,5 @@
-// A person's record: the head with its actions, the issues, the section tabs and the Person section for now. Changes save through
-// the draft store; the issues are read from the validator 500 ms after a change.
+// A person's record: the head with its actions (a sheet on the phone), the issues, the section tabs and the Person section for
+// now. Changes save through the draft store; the issues are read from the validator 500 ms after a change.
 import { useEffect, useState } from 'react'
 
 import { flushDrafts, useRecord } from '../../stores/draft.ts'
@@ -7,6 +7,7 @@ import { useAlmanacs, getStore } from '../../stores/almanacs.ts'
 import { useNav } from '../../app/screens.ts'
 import { loadIssueContent, recordIssues } from '../../app/record-issues.ts'
 import { duplicatePersonId, idRuleProblem, type IdProblem } from '../../app/new-person.ts'
+import { requestRowOpen } from '../../app/row-summaries.ts'
 import type { Refusal } from '../../core/format.ts'
 import type { Doc } from '../../core/types.ts'
 import { int, isDoc, text, type Path } from '../../core/values.ts'
@@ -41,6 +42,7 @@ function focusPointer(pointer: string, tries = 2): void {
     document.querySelector<HTMLElement>('[data-person-head]')?.focus()
     return
   }
+  requestRowOpen(pointer)
   const segments = pointer.split('/').filter((s) => s !== '')
   for (let i = segments.length; i > 0; i--) {
     const path = '/' + segments.slice(0, i).join('/')
@@ -75,6 +77,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
   const [section, setSection] = useState<PersonSectionId>('person')
   const [focusAt, setFocusAt] = useState<string | undefined>(at)
   const [almanacYear, setAlmanacYear] = useState(() => new Date().getFullYear())
+  const [actionsOpen, setActionsOpen] = useState(false)
   const [changeIdOpen, setChangeIdOpen] = useState(false)
   const [newId, setNewId] = useState(id)
   const [idBusy, setIdBusy] = useState(false)
@@ -217,30 +220,40 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
 
   return (
     <div className="flex flex-col gap-4" data-testid="person-record" data-id={id}>
-      {!wide && (
-        <button type="button" className="btn btn-back self-start" data-testid="btn-back-people" onClick={onBack}>
-          <Icon name="back" />{t('people.back')}
-        </button>
-      )}
       <section className="person-head panel" data-testid="person-head" data-person-head="" tabIndex={-1} aria-labelledby="person-head-name">
-        <div className="person-head-text">
+        <div className="person-head-top">
+          {!wide && (
+            <button type="button" className="btn btn-back person-head-back" data-testid="btn-back-people" onClick={onBack}>
+              <Icon name="back" />{t('people.back')}
+            </button>
+          )}
           <h2 id="person-head-name" className="person-head-name" data-testid="person-name">{displayName}</h2>
+          {wide ? (
+            <div className="person-head-keys">
+              <button type="button" className="btn" data-testid="btn-person-duplicate" onClick={() => { void duplicate() }}>
+                {t('person.duplicate')}
+              </button>
+              <button type="button" className="btn" data-testid="btn-person-change-id" onClick={() => setChangeIdOpen(true)}>
+                {t('person.change-id')}
+              </button>
+              <button
+                type="button" className="btn text-danger" data-testid="btn-person-delete"
+                onClick={() => { setDeleteError(null); setDeleteOpen(true) }}
+              >{t('person.delete')}</button>
+            </div>
+          ) : (
+            <button
+              type="button" className="btn person-head-actions" data-testid="btn-person-actions"
+              onClick={() => setActionsOpen(true)}
+            >{t('person.actions')}</button>
+          )}
+        </div>
+        <div className="person-head-meta">
           <p className="t-data m-0 text-muted" data-testid="person-id">{id}</p>
           <p
             role="status" aria-live="polite" data-testid="person-state" data-state={state}
             className={`t-label m-0 ${state === 'error' ? 'text-danger' : 'text-muted'}`}
           >{state === 'saved' ? t('person.saved') : state === 'saving' ? t('person.saving') : t('person.save-error')}</p>
-        </div>
-        <div className="person-head-keys">
-          <button type="button" className="btn" data-testid="btn-person-delete" onClick={() => { setDeleteError(null); setDeleteOpen(true) }}>
-            {t('person.delete')}
-          </button>
-          <button type="button" className="btn" data-testid="btn-person-duplicate" onClick={() => { void duplicate() }}>
-            {t('person.duplicate')}
-          </button>
-          <button type="button" className="btn" data-testid="btn-person-change-id" onClick={() => setChangeIdOpen(true)}>
-            {t('person.change-id')}
-          </button>
         </div>
         {actionError && <p role="alert" className="m-0 text-danger" data-testid="person-action-error">{actionError}</p>}
       </section>
@@ -286,6 +299,25 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
       {section === 'honours' && <HonoursSection key={id} doc={doc} change={change} almanacKey={almanacKey} clubs={clubs} />}
       {section === 'coach' && <CoachSection key={id} doc={doc} change={change} almanacKey={almanacKey} clubs={clubs} />}
       {section === 'sources' && <SourcesSection key={id} doc={doc} change={change} />}
+
+      {actionsOpen && (
+        <Sheet id="person-actions" title={t('person.actions')} onClose={() => setActionsOpen(false)}>
+          <div className="record-actions">
+            <button
+              type="button" className="btn record-action" data-testid="btn-person-duplicate"
+              onClick={() => { setActionsOpen(false); void duplicate() }}
+            >{t('person.duplicate')}</button>
+            <button
+              type="button" className="btn record-action" data-testid="btn-person-change-id"
+              onClick={() => { setActionsOpen(false); setChangeIdOpen(true) }}
+            >{t('person.change-id')}</button>
+            <button
+              type="button" className="btn record-action record-action-danger text-danger" data-testid="btn-person-delete"
+              onClick={() => { setActionsOpen(false); setDeleteError(null); setDeleteOpen(true) }}
+            >{t('person.delete')}</button>
+          </div>
+        </Sheet>
+      )}
 
       {changeIdOpen && (
         <Sheet

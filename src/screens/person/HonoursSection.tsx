@@ -1,6 +1,7 @@
 // The Honours section of a person's record: the team honours the player won and the individual awards.
 import type { ClubHead, Doc } from '../../core/types.ts'
 import { docs, isDoc, text } from '../../core/values.ts'
+import { awardSummary } from '../../app/row-summaries.ts'
 import { RowsEditor } from '../../components/RowsEditor.tsx'
 import { TextField } from '../../components/TextField.tsx'
 import { t } from '../../i18n/t.ts'
@@ -25,6 +26,7 @@ export function HonoursSection({ doc, change, almanacKey, clubs }: {
       />
       <RowsEditor<Doc>
         label={t('person.panel.awards')} rows={awards} pointer="/player/awards" addLabel={t('person.awards.add')}
+        summary={(row) => awardSummary(row)}
         newRow={() => ({})}
         onChange={(next) => change(['player', 'awards'], next.length === 0 ? undefined : next)}
         renderRow={(row, set, index) => (

@@ -3,6 +3,7 @@
 import {
   addOtherFormation, otherFormationsOf, removeOtherFormation,
 } from '../../app/person-edit.ts'
+import { spellSummary } from '../../app/row-summaries.ts'
 import { COACH_SLIDERS, COACH_TRAITS, FORMATIONS } from '../../app/schema-values.ts'
 import type { ClubHead, Doc } from '../../core/types.ts'
 import { docs, int, isDoc, text } from '../../core/values.ts'
@@ -193,6 +194,7 @@ export function CoachSection({ doc, change, almanacKey, clubs }: {
       </Panel>
       <RowsEditor<Doc>
         label={t('person.coach.spells')} rows={spells} pointer="/coach/spells" addLabel={t('person.coach.add-spell')}
+        summary={(row) => spellSummary(row, clubs)}
         newRow={() => ({})}
         onChange={(next) => change(['coach', 'spells'], next.length === 0 ? undefined : next)}
         renderRow={(row, set, index, replace) => (

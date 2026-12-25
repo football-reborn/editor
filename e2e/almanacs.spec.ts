@@ -90,6 +90,25 @@ test('a zip with a refused record opens, the check lists it and its key opens th
   await expect.poll(async () => page.evaluate(() => document.activeElement?.getAttribute('data-pointer'))).toBe('/colours/primary')
 })
 
+test('an issue in a closed row opens that row and focuses the field', async ({ page }) => {
+  const content = fixtureContent()
+  const arlo = content.people.get('arlo-fenn-1990')
+  if (!arlo) throw new Error('the fixture has no Arlo Fenn')
+  arlo.player = { ...(arlo.player as Record<string, unknown>), career: [{ season: 'bad', club: 'ashford-vale-1901', apps: 20 }] }
+  const zip = repositoryZip(content, FOLDER, false)
+  await page.goto('/')
+  await importZip(page, zip, 'bad-career.zip')
+  await page.getByTestId('person-row-arlo-fenn-1990').click()
+  await expect(page.getByTestId('person-record')).toBeVisible()
+  await expect(page.getByTestId('person-issues')).toBeVisible()
+  await expect(page.getByTestId('issue-0')).toHaveAttribute('data-issue-pointer', '/player/career/0/season')
+  await page.getByTestId('issue-0').click()
+  await expect(page.getByTestId('section-career')).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByTestId('btn-row-open-0')).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByTestId('btn-row-open-0')).toContainText('bad · Ashford Vale · 20 apps')
+  await expect.poll(async () => page.evaluate(() => document.activeElement?.getAttribute('data-pointer'))).toBe('/player/career/0/season')
+})
+
 test('a club that a player refers to names that player in its delete dialog', async ({ page }) => {
   const zip = repositoryZip(fixtureContent(), FOLDER)
   await page.goto('/')
