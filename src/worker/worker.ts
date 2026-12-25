@@ -1,9 +1,16 @@
-// The import worker: file, folder and GitHub imports run one at a time, read with src/core and store the almanac in IndexedDB.
+// The worker: imports, checks and exports run one at a time, reading with src/core and storing almanacs in IndexedDB.
 import { openStore, type Store } from '../core/db.ts'
+import { buildBytes, checkContent, repositoryZip, toFiles, zipName } from '../core/export.ts'
+import { versionFor, versionOf } from '../core/format.ts'
 import { createGitHub } from '../core/github.ts'
 import { LIMITS, ReadError, readBuild, readRepository, safePath, unzip, wanted, withoutRoot } from '../core/read.ts'
-import type { Skipped } from '../core/types.ts'
-import type { ImportResult, Operations, Progress, RpcRequest } from './client.ts'
+import type { AlmanacContent, Skipped } from '../core/types.ts'
+import { text } from '../core/values.ts'
+import type {
+  CheckResult, ExportBuildResult, ExportZipResult, ImportResult, Operations, Progress, RpcRequest,
+} from './client.ts'
+
+const MAX_REFUSALS = 5000
 
 let storePromise: Promise<Store> | null = null
 
@@ -97,21 +104,106 @@ async function importGitHub(repo: string, progress: (p: Progress) => void): Prom
   return { info, skipped: [], from: 'build' }
 }
 
+/** Reads the almanac once, raising its stored manifest's formatVersion first when its fields need a later minor. */
+async function readContent(key: string, progress: (p: Progress) => void): Promise<{ content: AlmanacContent; revision: number }> {
+  progress({ stage: 'reading', done: 0, total: null })
+  const almanacStore = await store()
+  // the revision is read before the content: a change made in between leaves the export older than the almanac, never newer
+  let revision = (await almanacStore.info(key))?.revision ?? 0
+  const content = await almanacStore.content(key)
+  const total = 1 + content.people.size + content.clubs.size + content.nations.size
+  progress({ stage: 'reading', done: total, total })
+  const version = versionFor(toFiles(content))
+  const declared = versionOf(content.manifest)
+  const wantedVersion = versionOf({ formatVersion: version })
+  if (declared && wantedVersion && declared.major === wantedVersion.major && wantedVersion.minor > declared.minor) {
+    progress({ stage: 'writing', done: 0, total: 1 })
+    const next = { ...content.manifest, formatVersion: version }
+    await almanacStore.putManifest(key, next)
+    content.manifest = next
+    revision += 1
+    progress({ stage: 'writing', done: 1, total: 1 })
+  }
+  return { content, revision }
+}
+
+function nameOf(content: AlmanacContent): string {
+  return text(content.manifest.name) ?? ''
+}
+
+async function checkAlmanac(key: string, progress: (p: Progress) => void): Promise<CheckResult> {
+  const { content, revision } = await readContent(key, progress)
+  progress({ stage: 'checking', done: 0, total: 1 })
+  const result = checkContent(content)
+  progress({ stage: 'checking', done: 1, total: 1 })
+  return {
+    revision,
+    refusals: result.refusals.slice(0, MAX_REFUSALS),
+    total: result.refusals.length,
+    notes: result.notes,
+    sizes: result.sizes,
+    version: result.version,
+  }
+}
+
+async function exportZipAlmanac(key: string, withBuild: boolean, progress: (p: Progress) => void): Promise<ExportZipResult> {
+  const { content, revision } = await readContent(key, progress)
+  progress({ stage: 'checking', done: 0, total: 1 })
+  const check = checkContent(content)
+  progress({ stage: 'checking', done: 1, total: 1 })
+  const folder = zipName(nameOf(content))
+  progress({ stage: 'writing', done: 0, total: 1 })
+  const bytes = repositoryZip(content, folder, withBuild && check.refusals.length === 0)
+  const blob = new Blob([new Uint8Array(bytes)], { type: 'application/zip' })
+  progress({ stage: 'writing', done: 1, total: 1 })
+  return { blob, revision, name: `${folder}.zip` }
+}
+
+async function exportBuildAlmanac(key: string, progress: (p: Progress) => void): Promise<ExportBuildResult> {
+  const { content, revision } = await readContent(key, progress)
+  progress({ stage: 'checking', done: 0, total: 1 })
+  const check = checkContent(content)
+  progress({ stage: 'checking', done: 1, total: 1 })
+  if (check.refusals.length > 0) {
+    const error = new Error('the almanac has refusals') as Error & { code: string }
+    error.code = 'refused'
+    throw error
+  }
+  const folder = zipName(nameOf(content))
+  progress({ stage: 'writing', done: 0, total: 1 })
+  const bytes = buildBytes(content)
+  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+  progress({ stage: 'writing', done: 1, total: 1 })
+  return { bytes: buffer, revision, name: `${folder}.json` }
+}
+
 type Handler = (args: unknown, progress: (p: Progress) => void) => Promise<unknown>
 
 const TABLE: Record<keyof Operations, Handler> = {
   importFile: (args, progress) => importFile((args as Operations['importFile']['args']).file, progress),
   importFolder: (args, progress) => importFolder((args as Operations['importFolder']['args']).files, progress),
   importGitHub: (args, progress) => importGitHub((args as Operations['importGitHub']['args']).repo, progress),
+  check: (args, progress) => checkAlmanac((args as Operations['check']['args']).key, progress),
+  exportZip: (args, progress) => {
+    const request = args as Operations['exportZip']['args']
+    return exportZipAlmanac(request.key, request.withBuild, progress)
+  },
+  exportBuild: (args, progress) => exportBuildAlmanac((args as Operations['exportBuild']['args']).key, progress),
 }
 
 function handlerOf(op: string): Handler | null {
   return Object.hasOwn(TABLE, op) ? TABLE[op as keyof Operations] : null
 }
 
+function transferOf(result: unknown): Transferable[] {
+  if (!result || typeof result !== 'object' || !('bytes' in result)) return []
+  const bytes = (result as { bytes?: unknown }).bytes
+  return bytes instanceof ArrayBuffer ? [bytes] : []
+}
+
 const scope = globalThis as unknown as {
   onmessage: ((e: { data: unknown }) => void) | null
-  postMessage(message: unknown): void
+  postMessage(message: unknown, transfer?: Transferable[]): void
 }
 
 let queue: Promise<void> = Promise.resolve()
@@ -128,7 +220,7 @@ scope.onmessage = (e) => {
     try {
       if (!handler) throw new Error(`unknown operation ${op}`)
       const result = await handler(args, progress)
-      scope.postMessage({ id, ok: true, result })
+      scope.postMessage({ id, ok: true, result }, transferOf(result))
     } catch (err) {
       scope.postMessage({ id, ok: false, error: { code: codeOf(err), message: messageOf(err) } })
     }

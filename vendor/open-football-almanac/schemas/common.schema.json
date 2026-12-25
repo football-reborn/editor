@@ -1,0 +1,421 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/football-reborn/open-football-almanac/main/schemas/common.schema.json",
+  "title": "Open Football Almanac 1.x: shared definitions",
+  "description": "Values used by more than one file of an almanac. `x-code` names the refusal code a violation reports; `x-fallback` says how a reader of an older 1.x reads a value of a list it does not know.",
+  "$defs": {
+    "id": {
+      "description": "A file's id: lowercase a-z, digits and single hyphens, from the Latin spelling of the name, then the year (docs/format.md, Ids).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "x-code": "id"
+    },
+    "personId": {
+      "description": "A person's id: the name, the birth year and, after a clash, -2, -3 and so on.",
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 80,
+      "pattern": "^([a-z0-9]+-)+[0-9]{4}(-[2-9]|-[1-9][0-9]+)?$",
+      "x-code": "id"
+    },
+    "areaId": {
+      "description": "An area's id: lowercase a-z, digits and single hyphens, 1 to 40 characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "x-code": "area"
+    },
+    "country": {
+      "description": "A FIFA trigram, historic codes and the home nations included (docs/format.md, Countries).",
+      "type": "string",
+      "enum": [
+        "ALB",
+        "AND",
+        "ARM",
+        "AUT",
+        "AZE",
+        "BLR",
+        "BEL",
+        "BIH",
+        "BUL",
+        "CRO",
+        "CYP",
+        "CZE",
+        "DEN",
+        "ENG",
+        "EST",
+        "FRO",
+        "FIN",
+        "FRA",
+        "GEO",
+        "GER",
+        "GIB",
+        "GRE",
+        "HUN",
+        "ISL",
+        "ISR",
+        "ITA",
+        "KAZ",
+        "KVX",
+        "LVA",
+        "LIE",
+        "LTU",
+        "LUX",
+        "MLT",
+        "MDA",
+        "MNE",
+        "NED",
+        "MKD",
+        "NIR",
+        "NOR",
+        "POL",
+        "POR",
+        "IRL",
+        "ROU",
+        "RUS",
+        "SMR",
+        "SCO",
+        "SRB",
+        "SVK",
+        "SVN",
+        "ESP",
+        "SWE",
+        "SUI",
+        "TUR",
+        "UKR",
+        "WAL",
+        "ARG",
+        "BOL",
+        "BRA",
+        "CHI",
+        "COL",
+        "ECU",
+        "PAR",
+        "PER",
+        "URU",
+        "VEN",
+        "AIA",
+        "ATG",
+        "ARU",
+        "BAH",
+        "BRB",
+        "BLZ",
+        "BER",
+        "VGB",
+        "CAN",
+        "CAY",
+        "CRC",
+        "CUB",
+        "CUW",
+        "DMA",
+        "DOM",
+        "SLV",
+        "GRN",
+        "GUA",
+        "GUY",
+        "HAI",
+        "HON",
+        "JAM",
+        "MEX",
+        "MSR",
+        "NCA",
+        "PAN",
+        "PUR",
+        "SKN",
+        "LCA",
+        "VIN",
+        "SUR",
+        "TRI",
+        "TCA",
+        "USA",
+        "VIR",
+        "ALG",
+        "ANG",
+        "BEN",
+        "BOT",
+        "BFA",
+        "BDI",
+        "CPV",
+        "CMR",
+        "CTA",
+        "CHA",
+        "COM",
+        "CGO",
+        "COD",
+        "DJI",
+        "EGY",
+        "EQG",
+        "ERI",
+        "SWZ",
+        "ETH",
+        "GAB",
+        "GAM",
+        "GHA",
+        "GUI",
+        "GNB",
+        "CIV",
+        "KEN",
+        "LES",
+        "LBR",
+        "LBY",
+        "MAD",
+        "MWI",
+        "MLI",
+        "MTN",
+        "MRI",
+        "MAR",
+        "MOZ",
+        "NAM",
+        "NIG",
+        "NGA",
+        "RWA",
+        "STP",
+        "SEN",
+        "SEY",
+        "SLE",
+        "SOM",
+        "RSA",
+        "SSD",
+        "SDN",
+        "TAN",
+        "TOG",
+        "TUN",
+        "UGA",
+        "ZAM",
+        "ZIM",
+        "AFG",
+        "AUS",
+        "BHR",
+        "BAN",
+        "BHU",
+        "BRU",
+        "CAM",
+        "CHN",
+        "TPE",
+        "GUM",
+        "HKG",
+        "IND",
+        "IDN",
+        "IRN",
+        "IRQ",
+        "JPN",
+        "JOR",
+        "KOR",
+        "PRK",
+        "KUW",
+        "KGZ",
+        "LAO",
+        "LBN",
+        "MAC",
+        "MAS",
+        "MDV",
+        "MNG",
+        "MYA",
+        "NEP",
+        "OMA",
+        "PAK",
+        "PLE",
+        "PHI",
+        "QAT",
+        "KSA",
+        "SGP",
+        "SRI",
+        "SYR",
+        "TJK",
+        "THA",
+        "TLS",
+        "TKM",
+        "UAE",
+        "UZB",
+        "VIE",
+        "YEM",
+        "ASA",
+        "COK",
+        "FIJ",
+        "NCL",
+        "NZL",
+        "PNG",
+        "SAM",
+        "SOL",
+        "TAH",
+        "TGA",
+        "VAN",
+        "URS",
+        "YUG",
+        "TCH",
+        "GDR",
+        "FRG",
+        "SCG",
+        "CIS",
+        "ZAI",
+        "ANT",
+        "DEI",
+        "SAA",
+        "MON"
+      ],
+      "x-code": "country",
+      "x-fallback": "kept as written: an older reader treats it as a country it has no data on"
+    },
+    "teamRef": {
+      "description": "A team: a club's id or a country's code.",
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "^([a-z0-9]+(-[a-z0-9]+)*|[A-Z]{3})$",
+      "x-code": "dangling-ref"
+    },
+    "isoDate": {
+      "description": "An ISO 8601 calendar date of any precision: 1990, 1990-03 or 1990-03-14.",
+      "type": "string",
+      "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$",
+      "x-code": "date",
+      "x-check": "calendar"
+    },
+    "year": {
+      "description": "A year.",
+      "type": "integer",
+      "minimum": 1800,
+      "maximum": 2200,
+      "x-code": "date"
+    },
+    "season": {
+      "description": "A season as its league ran it: 2009/10 across two years, or 2009 in one.",
+      "type": "string",
+      "pattern": "^[0-9]{4}(/[0-9]{2})?$",
+      "x-code": "season",
+      "x-check": "season"
+    },
+    "rating": {
+      "description": "A rating: an integer from 0 to 255.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255,
+      "x-code": "rating-range"
+    },
+    "count": {
+      "description": "A count of matches or goals.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "colour": {
+      "description": "A colour as #rrggbb in lowercase hex.",
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$",
+      "x-code": "colour"
+    },
+    "name": {
+      "description": "A name or a short label.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "x-code": "too-long"
+    },
+    "text": {
+      "description": "A paragraph of prose.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "x-code": "too-long"
+    },
+    "source": {
+      "description": "Where a value comes from (docs/format.md, Sources).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reference"
+      ],
+      "x-code": "source",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "wikidata",
+            "wikipedia",
+            "transfermarkt",
+            "other"
+          ],
+          "x-code": "source",
+          "x-fallback": "other"
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "x-code": "source"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500,
+          "x-code": "too-long"
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "extensions": {
+      "description": "What an author or an application keeps beyond the standard, each application under a key of its own, such as its name. The validator checks nothing inside, and an application reads only its own key. The built file keeps only the members the manifest's buildExtensions names.",
+      "type": "object"
+    },
+    "trophy": {
+      "description": "One competition a team won in one season.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "competition",
+        "season"
+      ],
+      "properties": {
+        "competition": {
+          "$ref": "#/$defs/name"
+        },
+        "season": {
+          "$ref": "#/$defs/season"
+        }
+      }
+    },
+    "trophies": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "$ref": "#/$defs/trophy"
+      }
+    },
+    "honour": {
+      "description": "A trophy a person won with a team: the team's file lists it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "team",
+        "competition",
+        "season"
+      ],
+      "properties": {
+        "team": {
+          "$ref": "#/$defs/teamRef"
+        },
+        "competition": {
+          "$ref": "#/$defs/name"
+        },
+        "season": {
+          "$ref": "#/$defs/season"
+        }
+      }
+    },
+    "honours": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/honour"
+      }
+    }
+  }
+}

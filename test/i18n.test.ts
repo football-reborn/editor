@@ -69,3 +69,11 @@ test('formatCount, formatFixed and the date formats', () => {
   assert.equal(formatDate(new Date('2026-01-02T03:04:05Z')).includes('2026'), true)
   assert.equal(formatDateTime(new Date('2026-01-02T03:04:05Z')).includes('2026'), true)
 })
+
+test('every code an import can give has its own copy', () => {
+  const codes = [
+    'not-zip', 'not-json', 'too-large', 'no-almanac', 'offline', 'limit', 'no-release', 'no-build', 'failed',
+    'crashed', 'full', 'exists', 'gone',
+  ]
+  for (const code of codes) assert.equal(hasCopy(`import.error.${code}`), true, code)
+})

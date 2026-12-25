@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
+import { checkContent } from '../src/core/export.ts'
 import type { Doc, Heads, Skipped } from '../src/core/types.ts'
 import {
   emptyContent, errorCode, exportState, newManifest, renameInHeads, skippedPage, withDoc, withMany, withoutDoc,
@@ -53,11 +54,13 @@ test('newManifest keeps the format fields and only the filled manifest fields', 
   })
   assert.deepEqual(full, {
     formatVersion: '1.1', kind: 'almanac', name: 'Made Up Almanac', description: 'A description', year: 2026,
-    licence: 'CC0-1.0', authors: ['First Author', 'Second Author'], language: 'en',
+    license: 'CC0-1.0', authors: ['First Author', 'Second Author'], language: 'en',
   })
-  const minimal = newManifest({ name: 'Minimal', description: ' ', year: undefined, licence: '', authors: '\n', language: ' ' })
-  assert.deepEqual(minimal, { formatVersion: '1.1', kind: 'almanac', name: 'Minimal' })
+  const minimal = newManifest({ name: 'Minimal', description: ' ', year: 2026, licence: '', authors: '\n', language: ' ' })
+  assert.deepEqual(minimal, { formatVersion: '1.1', kind: 'almanac', name: 'Minimal', year: 2026 })
   const content = emptyContent(minimal)
+  assert.deepEqual(checkContent(emptyContent(full)).refusals, [])
+  assert.deepEqual(checkContent(content).refusals, [])
   assert.equal(content.manifest.name, 'Minimal')
   assert.equal(content.people.size, 0)
   assert.equal(content.clubs.size, 0)

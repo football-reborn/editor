@@ -106,6 +106,8 @@ export const en = {
   'import.error.no-release': 'This repository has no published release.',
   'import.error.no-build': 'This repository has no built almanac file.',
   'import.error.failed': 'The almanac could not be read.',
+  'import.error.crashed': 'The reader stopped while opening the almanac.',
+  'import.error.refused': 'The almanac has refusals and was not built.',
   'import.error.full': 'This browser has no space left to keep the almanac.',
   'import.error.exists': 'An almanac with this id already exists.',
   'import.error.gone': 'The almanac is no longer in this browser.',

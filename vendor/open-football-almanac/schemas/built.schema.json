@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/football-reborn/open-football-almanac/main/schemas/built.schema.json",
+  "title": "Open Football Almanac 1.x: build/almanac.json",
+  "description": "The whole almanac in one file, written by `build`: every file of the folder without its `extensions`, the members of `extensions` the manifest's buildExtensions names, and the folder's fingerprint.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "formatVersion",
+    "fingerprint",
+    "manifest",
+    "people",
+    "clubs",
+    "nations"
+  ],
+  "properties": {
+    "formatVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "x-code": "format-version"
+    },
+    "fingerprint": {
+      "description": "sha256 of the folder (docs/format.md, Fingerprint).",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "x-code": "fingerprint"
+    },
+    "manifest": {
+      "$ref": "manifest.schema.json"
+    },
+    "people": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/personId"
+      },
+      "additionalProperties": {
+        "$ref": "person.schema.json"
+      }
+    },
+    "clubs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "club.schema.json"
+      }
+    },
+    "nations": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/country"
+      },
+      "additionalProperties": {
+        "$ref": "nation.schema.json"
+      }
+    },
+    "extensions": {
+      "description": "The members of extensions the manifest's buildExtensions names, by key, then by file kind: under `manifest` each member's value, under `people`, `clubs` and `nations` each member's values by id. Absent when no file holds one.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "manifest": { "type": "object" },
+          "people": { "$ref": "#/$defs/byMember" },
+          "clubs": { "$ref": "#/$defs/byMember" },
+          "nations": { "$ref": "#/$defs/byMember" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "byMember": {
+      "description": "Each member's values by the id of the file that holds it.",
+      "type": "object",
+      "additionalProperties": { "type": "object" }
+    }
+  }
+}

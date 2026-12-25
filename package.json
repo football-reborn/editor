@@ -13,7 +13,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 2141 --strictPort",
     "typecheck": "tsc --noEmit",
-    "test": "node --test 'test/*.test.ts'",
+    "vendor": "node scripts/vendor.ts copy",
+    "vendor:check": "node scripts/vendor.ts check",
+    "test": "npm run vendor:check && node --test 'test/*.test.ts'",
     "test:e2e": "playwright test"
   },
   "dependencies": {

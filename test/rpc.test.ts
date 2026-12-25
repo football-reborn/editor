@@ -6,6 +6,8 @@ import { RpcClient, RpcError, type ImportResult, type Progress, type RpcRequest,
 class FakeWorker implements WorkerPort {
   sent: RpcRequest[] = []
   onmessage: ((e: { data: unknown }) => void) | null = null
+  onerror: ((e: unknown) => void) | null = null
+  onmessageerror: ((e: unknown) => void) | null = null
 
   postMessage(message: unknown): void {
     this.sent.push(message as RpcRequest)
@@ -13,6 +15,21 @@ class FakeWorker implements WorkerPort {
 
   send(data: unknown): void {
     this.onmessage?.({ data })
+  }
+
+  fail(kind: 'error' | 'messageerror' = 'error'): void {
+    if (kind === 'messageerror') this.onmessageerror?.({ data: null })
+    else this.onerror?.({ message: 'worker failed' })
+  }
+}
+
+class FakeFactory {
+  workers: FakeWorker[] = []
+
+  create(): FakeWorker {
+    const worker = new FakeWorker()
+    this.workers.push(worker)
+    return worker
   }
 }
 
@@ -82,4 +99,34 @@ test('progress lines reach the call they belong to and unknown messages are igno
   worker.send({ id: 1, ok: true, result })
   assert.deepEqual(await pending, result)
   assert.equal(worker.sent.length, 1)
+})
+
+test('a worker error rejects the active and queued calls with crashed, and the next call starts a new worker', async () => {
+  const factory = new FakeFactory()
+  const client = new RpcClient(() => factory.create())
+  const first = client.call('importGitHub', { repo: 'made-up/one' })
+  const second = client.call('importGitHub', { repo: 'made-up/two' })
+  assert.equal(factory.workers.length, 1)
+  assert.equal(factory.workers[0]!.sent.length, 1)
+  factory.workers[0]!.fail('error')
+  await assert.rejects(first, (err: unknown) => err instanceof RpcError && err.code === 'crashed')
+  await assert.rejects(second, (err: unknown) => err instanceof RpcError && err.code === 'crashed')
+  const third = client.call('importGitHub', { repo: 'made-up/three' })
+  assert.equal(factory.workers.length, 2)
+  assert.equal(factory.workers[1]!.sent.length, 1)
+  assert.equal(factory.workers[1]!.sent[0]!.id, 3)
+  factory.workers[1]!.send({ id: 3, ok: true, result })
+  assert.deepEqual(await third, result)
+})
+
+test('a worker messageerror also crashes the active call and the next call uses a new worker', async () => {
+  const factory = new FakeFactory()
+  const client = new RpcClient(() => factory.create())
+  const pending = client.call('importGitHub', { repo: 'made-up/repo' })
+  factory.workers[0]!.fail('messageerror')
+  await assert.rejects(pending, (err: unknown) => err instanceof RpcError && err.code === 'crashed')
+  const next = client.call('importGitHub', { repo: 'made-up/next' })
+  assert.equal(factory.workers.length, 2)
+  factory.workers[1]!.send({ id: 2, ok: true, result })
+  assert.deepEqual(await next, result)
 })

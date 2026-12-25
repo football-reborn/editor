@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/football-reborn/open-football-almanac/main/schemas/club.schema.json",
+  "title": "Open Football Almanac 1.x: clubs/<id>.json",
+  "description": "A club: its names, country, founding, colours, crest, kits and trophies. The file name is the id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "country"
+  ],
+  "properties": {
+    "name": {
+      "description": "The name the club is known by.",
+      "$ref": "common.schema.json#/$defs/name"
+    },
+    "fullName": {
+      "description": "The official name, when it differs.",
+      "$ref": "common.schema.json#/$defs/name"
+    },
+    "shortName": {
+      "description": "Two to four capitals or digits for tables. Derived from the name when absent.",
+      "type": "string",
+      "pattern": "^[A-Z0-9]{2,4}$",
+      "x-code": "enum"
+    },
+    "country": {
+      "description": "The country whose league the club plays in.",
+      "$ref": "common.schema.json#/$defs/country"
+    },
+    "area": {
+      "description": "The id of one of the manifest's areas.",
+      "$ref": "common.schema.json#/$defs/areaId",
+      "x-since": "1.2"
+    },
+    "playable": {
+      "description": "`false` keeps the club in careers and honours and out of every world; `true` when absent.",
+      "type": "boolean",
+      "x-since": "1.2"
+    },
+    "founded": {
+      "$ref": "common.schema.json#/$defs/isoDate"
+    },
+    "formerNames": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "common.schema.json#/$defs/name"
+          },
+          "from": {
+            "$ref": "common.schema.json#/$defs/year"
+          },
+          "to": {
+            "$ref": "common.schema.json#/$defs/year"
+          }
+        }
+      }
+    },
+    "colours": {
+      "description": "The club's two colours, used where no kit is given.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primary"
+      ],
+      "properties": {
+        "primary": {
+          "$ref": "common.schema.json#/$defs/colour"
+        },
+        "secondary": {
+          "$ref": "common.schema.json#/$defs/colour"
+        }
+      }
+    },
+    "crest": {
+      "description": "Football Reborn's drawn crest: a partition of the shield and a charge on it, in the club's colours. Drawn from the id when absent.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "partition": {
+          "type": "string",
+          "enum": [
+            "plain",
+            "per-pale",
+            "per-fess",
+            "per-bend",
+            "per-bend-sinister",
+            "per-saltire",
+            "per-chevron",
+            "quarterly",
+            "chief",
+            "bordure"
+          ],
+          "x-code": "enum",
+          "x-fallback": "left out: the game draws one"
+        },
+        "charge": {
+          "type": "string",
+          "enum": [
+            "aquila",
+            "falco",
+            "corvus",
+            "noctua",
+            "cygnus",
+            "gallus",
+            "leo",
+            "lupa",
+            "ursus",
+            "taurus",
+            "equus",
+            "cervus",
+            "aper",
+            "draco",
+            "serpens",
+            "delphinus",
+            "piscis",
+            "apis",
+            "stella",
+            "luna",
+            "sol",
+            "fulmen",
+            "flamma",
+            "corona",
+            "gladius",
+            "hasta",
+            "ancora",
+            "clavis",
+            "rota",
+            "navis",
+            "turris",
+            "porta",
+            "pons",
+            "mons",
+            "fons",
+            "arbor",
+            "quercus",
+            "lilium",
+            "rosa",
+            "spica"
+          ],
+          "x-code": "enum",
+          "x-fallback": "left out: the game draws one"
+        }
+      }
+    },
+    "kits": {
+      "description": "The kits by era, oldest first.",
+      "type": "array",
+      "maxItems": 50,
+      "x-code": "kit",
+      "items": {
+        "$ref": "#/$defs/kitEra"
+      }
+    },
+    "trophies": {
+      "$ref": "common.schema.json#/$defs/trophies"
+    },
+    "sources": {
+      "$ref": "common.schema.json#/$defs/sources"
+    },
+    "extensions": {
+      "$ref": "common.schema.json#/$defs/extensions"
+    }
+  },
+  "$defs": {
+    "kitEra": {
+      "description": "The kits worn from one year to another. Without `from` the era starts with the club; without `to` it runs to the almanac's year.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "home"
+      ],
+      "x-code": "kit",
+      "properties": {
+        "from": {
+          "$ref": "common.schema.json#/$defs/year"
+        },
+        "to": {
+          "$ref": "common.schema.json#/$defs/year"
+        },
+        "home": {
+          "$ref": "#/$defs/kit"
+        },
+        "away": {
+          "$ref": "#/$defs/kit"
+        },
+        "third": {
+          "$ref": "#/$defs/kit"
+        }
+      }
+    },
+    "kit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shirt",
+        "shorts",
+        "socks"
+      ],
+      "x-code": "kit",
+      "properties": {
+        "shirt": {
+          "$ref": "common.schema.json#/$defs/colour"
+        },
+        "pattern": {
+          "description": "plain when absent.",
+          "type": "string",
+          "enum": [
+            "plain",
+            "stripes",
+            "hoops",
+            "halves"
+          ],
+          "x-code": "kit",
+          "x-fallback": "plain"
+        },
+        "patternColour": {
+          "description": "The second colour of a shirt in stripes, hoops or halves.",
+          "$ref": "common.schema.json#/$defs/colour"
+        },
+        "trim": {
+          "description": "Collar and cuffs. The shirt's colour when absent.",
+          "$ref": "common.schema.json#/$defs/colour"
+        },
+        "shorts": {
+          "$ref": "common.schema.json#/$defs/colour"
+        },
+        "socks": {
+          "$ref": "common.schema.json#/$defs/colour"
+        },
+        "description": {
+          "description": "The kit in words.",
+          "$ref": "common.schema.json#/$defs/name"
+        }
+      }
+    }
+  }
+}

@@ -6,7 +6,7 @@ import { useNav } from '../app/screens.ts'
 import { ScreenFrame } from '../components/ScreenFrame.tsx'
 import { Sheet } from '../components/Sheet.tsx'
 import { Spinner } from '../components/Spinner.tsx'
-import { GitHubError, createGitHub, type RepoInfo } from '../core/github.ts'
+import { GitHubError, OFFICIAL, createGitHub, type RepoInfo } from '../core/github.ts'
 import type { AlmanacInfo, Skipped } from '../core/types.ts'
 import type { Key } from '../i18n/en.ts'
 import { formatCount, hasCopy, t } from '../i18n/t.ts'
@@ -156,7 +156,7 @@ export function Open() {
     openAlmanac(key)
   }
 
-  const official = repos?.[0] ?? null
+  const official: RepoInfo = repos?.[0] ?? { repo: OFFICIAL, description: '', stars: 0 }
   const community = repos ? repos.slice(1) : []
   const page = pending ? skippedPage(pending.skipped) : null
 
@@ -231,35 +231,36 @@ export function Open() {
           {search !== 'searching' && search !== 'ok' && (
             <p role="alert" className="m-0 text-danger" data-testid="open-search-error">{t(`open.search.${search}` as Key)}</p>
           )}
+          {search !== 'searching' && (
+            <section
+              className={search === 'ok' ? 'almanacs-group' : 'almanacs-group mt-2'}
+              data-testid="open-official" aria-labelledby="open-official-head"
+            >
+              <h3 id="open-official-head" className="t-label almanacs-group-head">{t('open.group.official')}</h3>
+              <ul className="rows m-0 list-none p-0">
+                <RepoRow
+                  repo={official} official disabled={busy !== null}
+                  onChoose={() => { void startGitHub(official.repo) }}
+                />
+              </ul>
+            </section>
+          )}
           {search === 'ok' && (
-            <>
-              <section className="almanacs-group" data-testid="open-official" aria-labelledby="open-official-head">
-                <h3 id="open-official-head" className="t-label almanacs-group-head">{t('open.group.official')}</h3>
+            <section className="almanacs-group" data-testid="open-unofficial" aria-labelledby="open-unofficial-head">
+              <h3 id="open-unofficial-head" className="t-label almanacs-group-head">{t('open.group.unofficial')}</h3>
+              {community.length > 0 ? (
                 <ul className="rows m-0 list-none p-0">
-                  {official && (
+                  {community.map((repo) => (
                     <RepoRow
-                      repo={official} official disabled={busy !== null}
-                      onChoose={() => { void startGitHub(official.repo) }}
+                      key={repo.repo} repo={repo} official={false} disabled={busy !== null}
+                      onChoose={() => { void startGitHub(repo.repo) }}
                     />
-                  )}
+                  ))}
                 </ul>
-              </section>
-              <section className="almanacs-group" data-testid="open-unofficial" aria-labelledby="open-unofficial-head">
-                <h3 id="open-unofficial-head" className="t-label almanacs-group-head">{t('open.group.unofficial')}</h3>
-                {community.length > 0 ? (
-                  <ul className="rows m-0 list-none p-0">
-                    {community.map((repo) => (
-                      <RepoRow
-                        key={repo.repo} repo={repo} official={false} disabled={busy !== null}
-                        onChoose={() => { void startGitHub(repo.repo) }}
-                      />
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="almanacs-line text-muted" data-testid="open-search-none">{t('open.search.none')}</p>
-                )}
-              </section>
-            </>
+              ) : (
+                <p className="almanacs-line text-muted" data-testid="open-search-none">{t('open.search.none')}</p>
+              )}
+            </section>
           )}
         </section>
       </div>

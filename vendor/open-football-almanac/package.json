@@ -1,0 +1,15 @@
+{
+  "name": "open-football-almanac",
+  "version": "1.2.0",
+  "description": "The Open Football Almanac format: JSON Schemas, a validator and a canonical writer for almanacs of football people and clubs.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "bin": { "ofa": "src/cli.ts" },
+  "exports": { ".": "./src/index.ts", "./browser": "./src/browser.ts" },
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test 'test/*.test.ts'",
+    "validate:fixture": "node src/cli.ts validate fixtures/valid"
+  }
+}

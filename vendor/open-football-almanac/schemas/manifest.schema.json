@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/football-reborn/open-football-almanac/main/schemas/manifest.schema.json",
+  "title": "Open Football Almanac 1.x: manifest.json",
+  "description": "The almanac's own record: its format version, its kind, its name and the year its data reaches.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "kind", "name", "year"],
+  "properties": {
+    "formatVersion": {
+      "description": "MAJOR.MINOR of the format the almanac is written in. A reader of 1.x reads any 1.y.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "x-code": "format-version"
+    },
+    "kind": {
+      "description": "`almanac`: a whole world of people and clubs. Later minor versions may add other kinds.",
+      "type": "string",
+      "enum": ["almanac"],
+      "x-code": "kind"
+    },
+    "name": { "$ref": "common.schema.json#/$defs/name" },
+    "description": { "$ref": "common.schema.json#/$defs/text" },
+    "year": {
+      "description": "The last year the almanac's data describes. A player with a season starting the year before it, or later, still plays.",
+      "type": "integer",
+      "minimum": 1850,
+      "maximum": 2200,
+      "x-code": "date"
+    },
+    "license": {
+      "description": "The licence of the data, as an SPDX identifier such as CC0-1.0.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "x-code": "too-long"
+    },
+    "authors": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "common.schema.json#/$defs/name" }
+    },
+    "language": {
+      "description": "The language of the almanac's prose, as a BCP 47 tag such as en or it. English when absent.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+      "x-code": "enum"
+    },
+    "areas": {
+      "description": "The areas the almanac divides its clubs into, 2 to 4, each with an id and the name of its league.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "x-since": "1.2",
+      "x-code": "area",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "description": "The area's id: lowercase a-z, digits and single hyphens.",
+            "$ref": "common.schema.json#/$defs/areaId"
+          },
+          "name": {
+            "description": "The league's name, shown as written in every language.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "x-code": "too-long"
+          }
+        }
+      }
+    },
+    "buildExtensions": {
+      "description": "The members of extensions the built file keeps, by key: { \"<key>\": [\"<member>\", ...] }. It keeps them from every file that holds them, and nothing else of extensions.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/extensionKey" },
+      "additionalProperties": {
+        "type": "array",
+        "maxItems": 50,
+        "uniqueItems": true,
+        "items": { "$ref": "#/$defs/extensionKey" }
+      }
+    },
+    "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  },
+  "$defs": {
+    "extensionKey": {
+      "description": "A key of extensions, or a member under one.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "x-code": "too-long"
+    }
+  }
+}

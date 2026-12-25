@@ -12,7 +12,7 @@ export const CHANNEL = 'almanac-editor'
 export interface NewAlmanacInput {
   name: string
   description: string
-  year: number | undefined
+  year: number
   licence: string
   authors: string
   language: string
@@ -26,14 +26,16 @@ export function exportState(info: Pick<AlmanacInfo, 'revision' | 'exported'>): E
   return info.revision > info.exported.revision ? 'changed' : 'clean'
 }
 
+/** Whether the format takes `year` as an almanac's year. */
+export const isAlmanacYear = (year: number | undefined): year is number => year !== undefined && year >= 1850 && year <= 2200
+
 /** The manifest a new almanac is created with: the format's version and kind, the name, and only the filled fields. */
 export function newManifest(input: NewAlmanacInput): Doc {
-  const manifest: Doc = { formatVersion: '1.1', kind: 'almanac', name: input.name.trim() }
+  const manifest: Doc = { formatVersion: '1.1', kind: 'almanac', name: input.name.trim(), year: input.year }
   const description = input.description.trim()
   if (description !== '') manifest.description = description
-  if (input.year !== undefined) manifest.year = input.year
   const licence = input.licence.trim()
-  if (licence !== '') manifest.licence = licence
+  if (licence !== '') manifest.license = licence
   const authors = input.authors.split('\n').map((line) => line.trim()).filter((line) => line !== '')
   if (authors.length > 0) manifest.authors = authors
   const language = input.language.trim()

@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/football-reborn/open-football-almanac",
+  "commit": "479e3376f44c6493f977c0c395ba20ff1aff1c0a",
+  "files": {
+    "LICENSE": "6ce7cf766f5e36e8672c5cc2e6af28f30c352e729b5b9ab6be4713d5c6149a3c",
+    "docs/authors-guide.md": "c145a7cc17922a98eb5d398acd98e52af57d216c172064f28fa403de25bc080c",
+    "docs/format.md": "9c20c4472dcb84c922e40e7fe24bded118a39b4c20c3342325c0115d81b01cf3",
+    "package.json": "7dbddf5ece07e589434279328c25080c875cb7962eda3dd4bc604ba0c3a1f397",
+    "schemas/built.schema.json": "ea4171d3d8f7a291f7966e1d644655779bd6b08cfbe700530302bd0532d894dd",
+    "schemas/club.schema.json": "e680bc2c9cb32eda00d73e5b20b61ec4356835912c6ec0e1677e4582e9889f07",
+    "schemas/common.schema.json": "ad7fc5aa882799b2b8fd14b04b7278545053d02ec6f2a37fbe296903833283f4",
+    "schemas/manifest.schema.json": "93f9aeb431102659ebdee7b3037698c384676668612436aadadfb9a6e2e75c30",
+    "schemas/nation.schema.json": "85adfa60369fdb786d526f7e3e00d4745506f7c13425ea5752d783306981f2ef",
+    "schemas/person.schema.json": "cc807c7cb791277a8e8235c497c68468e59eda7c432f0b2390d3af3794f9a399",
+    "src/browser.ts": "fc016898b4c479ca51d0f1c3b5d93a8fd03a92b5d9cd108f7cb3221efa56f42a",
+    "src/build.ts": "816e66620dffb1aebc0ffa391426241b5054eee7cabbea8955ef64772da88d41",
+    "src/canonical.ts": "4644a2e7cabaf95d47f9687adddc0bb4aaf7e4ac367260122cfb9ecd4368afd0",
+    "src/codes.ts": "1f0ed3c3a8dcaca2387e82c5b15bd6fad126e87007e35c2720688eac82d400a2",
+    "src/memory.ts": "29f2a5465a76ce8cc5de7b0675afc76ecfc4b4a630227bf13bdf3399a1e7cf52",
+    "src/migrate.ts": "0f80ae56616de18e9394e7aeb939a0b312ee87242a60a96e8784ff648975a6ec",
+    "src/read.ts": "3adaf9367ec7124871c5459d5fb4f9474cfa36b6b710ee9d9cac391dcbc96e77",
+    "src/schema.ts": "8b93420b8683d56d50e6845a69e013df91ca297d6de5f8e411466a149affd9da",
+    "src/sha256.ts": "8eadeb790c67bf9d4839991617a82ca9da21ed529894f59b9c1a01204948f06b",
+    "src/sizes.ts": "c5e640160a4bf8f857250f5ce91d29adf53085b6b3eb8bffaef29b27c6b78194",
+    "src/validate.ts": "b2b51d8d6046a287dfea088ff00559ca8fc89cc0646be86161d240eea44b016f"
+  }
+}

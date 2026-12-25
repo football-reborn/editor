@@ -16,7 +16,7 @@ import { TextArea } from '../components/TextArea.tsx'
 import { TextField } from '../components/TextField.tsx'
 import type { AlmanacInfo } from '../core/types.ts'
 import { formatCount, formatDate, t } from '../i18n/t.ts'
-import { exportState, useAlmanacs } from '../stores/almanacs.ts'
+import { exportState, isAlmanacYear, useAlmanacs } from '../stores/almanacs.ts'
 
 const WEBSITE_URL = 'https://www.footballreborn.com'
 const FORMAT_URL = 'https://github.com/football-reborn/open-football-almanac'
@@ -132,7 +132,7 @@ export function Start() {
   }
 
   const create = async () => {
-    if (name.trim() === '') return
+    if (name.trim() === '' || !isAlmanacYear(year)) return
     setCreating(true)
     setCreateError(null)
     try {
@@ -283,7 +283,7 @@ export function Start() {
                 {t('app.cancel')}
               </button>
               <button
-                type="button" className="btn btn-primary" data-testid="btn-new-create" disabled={creating || name.trim() === ''}
+                type="button" className="btn btn-primary" data-testid="btn-new-create" disabled={creating || name.trim() === '' || !isAlmanacYear(year)}
                 onClick={() => { void create() }}
               >{t('start.create')}</button>
             </>

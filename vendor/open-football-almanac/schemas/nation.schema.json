@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/football-reborn/open-football-almanac/main/schemas/nation.schema.json",
+  "title": "Open Football Almanac 1.x: nations/<code>.json",
+  "description": "A national team's trophies and sources. The file name is the country's code. A country needs no file to be used.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "trophies": {
+      "$ref": "common.schema.json#/$defs/trophies"
+    },
+    "sources": {
+      "$ref": "common.schema.json#/$defs/sources"
+    },
+    "extensions": {
+      "$ref": "common.schema.json#/$defs/extensions"
+    }
+  }
+}

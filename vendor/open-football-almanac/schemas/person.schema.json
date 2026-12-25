@@ -1,0 +1,957 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/football-reborn/open-football-almanac/main/schemas/person.schema.json",
+  "title": "Open Football Almanac 1.x: people/<id>.json",
+  "description": "A person: who he is, how he looks, and his profiles as a player, a coach and a referee. The file name is the id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "born",
+    "nationality"
+  ],
+  "properties": {
+    "name": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "known"
+      ],
+      "properties": {
+        "known": {
+          "description": "The name the person is known by, in Latin script. The id comes from it.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "given": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "family": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "full": {
+          "description": "The full name, when it differs from the given and family names.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "native": {
+          "description": "The name in its own script.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "nickname": {
+          "description": "An epithet, not the everyday name.",
+          "$ref": "common.schema.json#/$defs/name"
+        }
+      }
+    },
+    "born": {
+      "$ref": "common.schema.json#/$defs/isoDate"
+    },
+    "died": {
+      "$ref": "common.schema.json#/$defs/isoDate"
+    },
+    "nationality": {
+      "description": "The national team the person represented, or would have.",
+      "$ref": "common.schema.json#/$defs/country"
+    },
+    "otherNationalities": {
+      "type": "array",
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/country"
+      }
+    },
+    "appearance": {
+      "$ref": "#/$defs/appearance"
+    },
+    "player": {
+      "$ref": "#/$defs/player"
+    },
+    "coach": {
+      "$ref": "#/$defs/coach"
+    },
+    "referee": {
+      "$ref": "#/$defs/referee"
+    },
+    "sources": {
+      "$ref": "common.schema.json#/$defs/sources"
+    },
+    "extensions": {
+      "$ref": "common.schema.json#/$defs/extensions"
+    }
+  },
+  "$defs": {
+    "appearance": {
+      "description": "How the person looks. Every field is optional; the game draws what is left out.",
+      "type": "object",
+      "additionalProperties": false,
+      "x-code": "look",
+      "properties": {
+        "height": {
+          "description": "Height in centimetres.",
+          "type": "integer",
+          "minimum": 120,
+          "maximum": 230,
+          "x-code": "look"
+        },
+        "build": {
+          "type": "string",
+          "enum": [
+            "slight",
+            "lean",
+            "athletic",
+            "strong",
+            "heavy"
+          ],
+          "x-code": "look",
+          "x-fallback": "left out"
+        },
+        "hairStyle": {
+          "type": "string",
+          "enum": [
+            "crop",
+            "long",
+            "ponytail",
+            "curls",
+            "shaved",
+            "crest",
+            "bald"
+          ],
+          "x-code": "look",
+          "x-fallback": "left out: the game draws one"
+        },
+        "hairColour": {
+          "type": "string",
+          "enum": [
+            "black",
+            "dark-brown",
+            "brown",
+            "blond",
+            "red",
+            "grey",
+            "white"
+          ],
+          "x-code": "look",
+          "x-fallback": "left out: the game draws one"
+        },
+        "beardStyle": {
+          "type": "string",
+          "enum": [
+            "none",
+            "stubble",
+            "moustache",
+            "goatee",
+            "full"
+          ],
+          "x-code": "look",
+          "x-fallback": "left out: the game draws one"
+        },
+        "beardColour": {
+          "description": "Left out, the beard takes the hair's colour.",
+          "type": "string",
+          "enum": [
+            "black",
+            "dark-brown",
+            "brown",
+            "blond",
+            "red",
+            "grey",
+            "white"
+          ],
+          "x-code": "look",
+          "x-fallback": "the hair's colour"
+        },
+        "skinTone": {
+          "type": "string",
+          "enum": [
+            "very-light",
+            "light",
+            "medium",
+            "dark",
+            "very-dark"
+          ],
+          "x-code": "look",
+          "x-fallback": "left out: the game draws one"
+        },
+        "features": {
+          "description": "Anything else of note in how the person looks, in a sentence or two.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "x-code": "too-long"
+        }
+      }
+    },
+    "player": {
+      "description": "The person as a player: what his clones grow from.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "mainPosition",
+        "foot",
+        "stature",
+        "primeYear",
+        "mainClub",
+        "attributes"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "goalkeeper",
+            "defender",
+            "midfielder",
+            "forward"
+          ],
+          "x-code": "enum",
+          "x-fallback": "the role of the main position's line"
+        },
+        "mainPosition": {
+          "description": "The slot he played most, at level 4.",
+          "type": "string",
+          "enum": [
+            "GK",
+            "LDF",
+            "CDF",
+            "RDF",
+            "LDM",
+            "CDM",
+            "RDM",
+            "LMF",
+            "CMF",
+            "RMF",
+            "LAM",
+            "CAM",
+            "RAM",
+            "LFW",
+            "CFW",
+            "RFW"
+          ],
+          "x-code": "position",
+          "x-fallback": "the role's central slot: GK, CDF, CMF or CFW"
+        },
+        "otherPositions": {
+          "type": "array",
+          "maxItems": 17,
+          "x-code": "position",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "position",
+              "level"
+            ],
+            "x-code": "position",
+            "properties": {
+              "position": {
+                "type": "string",
+                "enum": [
+                  "GK",
+                  "LDF",
+                  "CDF",
+                  "RDF",
+                  "LDM",
+                  "CDM",
+                  "RDM",
+                  "LMF",
+                  "CMF",
+                  "RMF",
+                  "LAM",
+                  "CAM",
+                  "RAM",
+                  "LFW",
+                  "CFW",
+                  "RFW",
+                  "LIB"
+                ],
+                "x-code": "position",
+                "x-fallback": "left out"
+              },
+              "level": {
+                "description": "1 awkward, 2 competent, 3 accomplished, 4 natural.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
+                "x-code": "position"
+              }
+            }
+          }
+        },
+        "foot": {
+          "type": "string",
+          "enum": [
+            "right",
+            "left",
+            "both"
+          ],
+          "x-code": "enum",
+          "x-fallback": "right"
+        },
+        "stature": {
+          "description": "How great a player he was, 0 to 255: the weight of his name in the game's world.",
+          "$ref": "common.schema.json#/$defs/rating"
+        },
+        "primeYear": {
+          "description": "The year of his best football. The ratings describe him in that year.",
+          "$ref": "common.schema.json#/$defs/year"
+        },
+        "mainClub": {
+          "description": "The id of the club he is most linked to. It counts for that club's heritage.",
+          "$ref": "common.schema.json#/$defs/id",
+          "x-code": "dangling-ref"
+        },
+        "categories": {
+          "$ref": "#/$defs/categories"
+        },
+        "attributes": {
+          "$ref": "#/$defs/attributes"
+        },
+        "playingStyle": {
+          "description": "How he played, in a sentence or two.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "careerSummary": {
+          "description": "His career in a sentence or two.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "career": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/careerRow"
+          }
+        },
+        "nationalTeam": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/nationalRow"
+          }
+        },
+        "honours": {
+          "$ref": "common.schema.json#/$defs/honours"
+        },
+        "awards": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/award"
+          }
+        }
+      }
+    },
+    "categories": {
+      "description": "A rating per category. A category left out reads as the mean of its ten sub-attributes, rounded to its half-star (docs/format.md, Ratings).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "technical": {
+          "$ref": "common.schema.json#/$defs/rating"
+        },
+        "physical": {
+          "$ref": "common.schema.json#/$defs/rating"
+        },
+        "mental": {
+          "$ref": "common.schema.json#/$defs/rating"
+        },
+        "tactical": {
+          "$ref": "common.schema.json#/$defs/rating"
+        },
+        "goalkeeping": {
+          "$ref": "common.schema.json#/$defs/rating"
+        },
+        "intangibles": {
+          "$ref": "common.schema.json#/$defs/rating"
+        }
+      }
+    },
+    "attributes": {
+      "description": "The 60 sub-attributes, ten in each of six categories, as the player was at his prime year.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "technical",
+        "physical",
+        "mental",
+        "tactical",
+        "goalkeeping",
+        "intangibles"
+      ],
+      "properties": {
+        "technical": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ballControl",
+            "dribbling",
+            "finishing",
+            "longShots",
+            "shortPassing",
+            "longPassing",
+            "crossing",
+            "heading",
+            "tackling",
+            "sliding"
+          ],
+          "properties": {
+            "ballControl": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "dribbling": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "finishing": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "longShots": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "shortPassing": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "longPassing": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "crossing": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "heading": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "tackling": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "sliding": {
+              "$ref": "common.schema.json#/$defs/rating"
+            }
+          }
+        },
+        "physical": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pace",
+            "acceleration",
+            "agility",
+            "balance",
+            "strength",
+            "stamina",
+            "elevation",
+            "reactions",
+            "flexibility",
+            "robustness"
+          ],
+          "properties": {
+            "pace": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "acceleration": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "agility": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "balance": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "strength": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "stamina": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "elevation": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "reactions": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "flexibility": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "robustness": {
+              "$ref": "common.schema.json#/$defs/rating"
+            }
+          }
+        },
+        "mental": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "composure",
+            "workRate",
+            "leadership",
+            "flair",
+            "determination",
+            "aggression",
+            "bravery",
+            "stability",
+            "concentration",
+            "thinkingSpeed"
+          ],
+          "properties": {
+            "composure": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "workRate": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "leadership": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "flair": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "determination": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "aggression": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "bravery": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "stability": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "concentration": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "thinkingSpeed": {
+              "$ref": "common.schema.json#/$defs/rating"
+            }
+          }
+        },
+        "tactical": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "positioning",
+            "marking",
+            "offTheBall",
+            "anticipation",
+            "vision",
+            "decisions",
+            "communication",
+            "gameReading",
+            "tacticalDiscipline",
+            "gameManagement"
+          ],
+          "properties": {
+            "positioning": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "marking": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "offTheBall": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "anticipation": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "vision": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "decisions": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "communication": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "gameReading": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "tacticalDiscipline": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "gameManagement": {
+              "$ref": "common.schema.json#/$defs/rating"
+            }
+          }
+        },
+        "goalkeeping": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reflexes",
+            "shotStopping",
+            "handling",
+            "parrying",
+            "aerialCommand",
+            "oneOnOnes",
+            "gkPositioning",
+            "distribution",
+            "sweeping",
+            "penaltySaving"
+          ],
+          "properties": {
+            "reflexes": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "shotStopping": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "handling": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "parrying": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "aerialCommand": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "oneOnOnes": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "gkPositioning": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "distribution": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "sweeping": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "penaltySaving": {
+              "$ref": "common.schema.json#/$defs/rating"
+            }
+          }
+        },
+        "intangibles": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "naturalFitness",
+            "professionalism",
+            "versatility",
+            "adaptability",
+            "injuryResistance",
+            "sportsmanship",
+            "roleLearning",
+            "consistency",
+            "ambition",
+            "bigGameTemperament"
+          ],
+          "properties": {
+            "naturalFitness": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "professionalism": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "versatility": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "adaptability": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "injuryResistance": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "sportsmanship": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "roleLearning": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "consistency": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "ambition": {
+              "$ref": "common.schema.json#/$defs/rating"
+            },
+            "bigGameTemperament": {
+              "$ref": "common.schema.json#/$defs/rating"
+            }
+          }
+        }
+      }
+    },
+    "careerRow": {
+      "description": "One season at one club. Exactly one of `club`, the id of a club of the almanac, and `clubName`, a club it does not hold.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "season"
+      ],
+      "properties": {
+        "season": {
+          "$ref": "common.schema.json#/$defs/season"
+        },
+        "club": {
+          "$ref": "common.schema.json#/$defs/id",
+          "x-code": "dangling-ref"
+        },
+        "clubName": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "apps": {
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "goals": {
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "conceded": {
+          "description": "Goals conceded, for a goalkeeper.",
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "loan": {
+          "description": "true when he played the season on loan.",
+          "type": "boolean"
+        },
+        "comeback": {
+          "description": "true for a season played after his career had ended: a one-off, or a return after three seasons or more away. The game leaves it out of the career's end.",
+          "type": "boolean"
+        }
+      }
+    },
+    "nationalRow": {
+      "description": "A span with a national team. Exactly one of `team`, a country code, and `teamName`, a team with no code.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from"
+      ],
+      "properties": {
+        "team": {
+          "$ref": "common.schema.json#/$defs/country"
+        },
+        "teamName": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "squad": {
+          "description": "The side when it is not the senior team: U21, U19, Olympic, B, amateur.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "from": {
+          "$ref": "common.schema.json#/$defs/year"
+        },
+        "to": {
+          "$ref": "common.schema.json#/$defs/year"
+        },
+        "caps": {
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "goals": {
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "conceded": {
+          "description": "Goals conceded, for a goalkeeper.",
+          "$ref": "common.schema.json#/$defs/count"
+        }
+      }
+    },
+    "award": {
+      "description": "An individual award.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "season"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "season": {
+          "$ref": "common.schema.json#/$defs/season"
+        }
+      }
+    },
+    "coach": {
+      "description": "The person as a coach.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stature"
+      ],
+      "properties": {
+        "stature": {
+          "description": "How great a coach he was, 0 to 255.",
+          "$ref": "common.schema.json#/$defs/rating"
+        },
+        "formation": {
+          "description": "His preferred formation.",
+          "type": "string",
+          "enum": [
+            "4-4-2",
+            "4-3-3",
+            "4-2-3-1",
+            "4-1-2-1-2",
+            "3-5-2",
+            "5-3-2",
+            "4-4-1-1",
+            "4-1-4-1",
+            "4-5-1",
+            "4-3-1-2",
+            "4-3-2-1",
+            "4-2-2-2",
+            "4-6-0",
+            "3-4-3",
+            "3-4-2-1",
+            "3-4-1-2",
+            "3-3-1-3",
+            "5-4-1",
+            "2-3-5",
+            "3-2-2-3",
+            "2-3-2-3",
+            "4-2-4",
+            "1-3-3-3",
+            "1-3-3-1-2",
+            "1-2-5-2"
+          ],
+          "x-code": "coach",
+          "x-fallback": "left out: the game draws a formation of the coach's era"
+        },
+        "otherFormations": {
+          "type": "array",
+          "maxItems": 25,
+          "uniqueItems": true,
+          "x-code": "coach",
+          "items": {
+            "type": "string",
+            "enum": [
+              "4-4-2",
+              "4-3-3",
+              "4-2-3-1",
+              "4-1-2-1-2",
+              "3-5-2",
+              "5-3-2",
+              "4-4-1-1",
+              "4-1-4-1",
+              "4-5-1",
+              "4-3-1-2",
+              "4-3-2-1",
+              "4-2-2-2",
+              "4-6-0",
+              "3-4-3",
+              "3-4-2-1",
+              "3-4-1-2",
+              "3-3-1-3",
+              "5-4-1",
+              "2-3-5",
+              "3-2-2-3",
+              "2-3-2-3",
+              "4-2-4",
+              "1-3-3-3",
+              "1-3-3-1-2",
+              "1-2-5-2"
+            ],
+            "x-code": "coach",
+            "x-fallback": "left out: the game draws a formation of the coach's era"
+          }
+        },
+        "characteristics": {
+          "description": "How the coach's teams play and how he leads them. The six sliders run 1 to 5, 3 the middle; discipline, reading, developing and motivating run -2 to +2, 0 the average coach. A characteristic left out reads as the middle, or is drawn.",
+          "type": "object",
+          "additionalProperties": false,
+          "x-code": "coach",
+          "properties": {
+            "tempo": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "x-code": "coach"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "x-code": "coach"
+            },
+            "pressing": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "x-code": "coach"
+            },
+            "lineHeight": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "x-code": "coach"
+            },
+            "passingStyle": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "x-code": "coach"
+            },
+            "mentality": {
+              "description": "How far forward the team plays: 1 very defensive, 3 the middle, 5 very attacking.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "x-code": "coach",
+              "x-since": "1.1"
+            },
+            "discipline": {
+              "type": "integer",
+              "minimum": -2,
+              "maximum": 2,
+              "x-code": "coach"
+            },
+            "reading": {
+              "type": "integer",
+              "minimum": -2,
+              "maximum": 2,
+              "x-code": "coach"
+            },
+            "developing": {
+              "type": "integer",
+              "minimum": -2,
+              "maximum": 2,
+              "x-code": "coach"
+            },
+            "motivating": {
+              "type": "integer",
+              "minimum": -2,
+              "maximum": 2,
+              "x-code": "coach"
+            }
+          }
+        },
+        "spells": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/spell"
+          }
+        },
+        "honours": {
+          "$ref": "common.schema.json#/$defs/honours"
+        }
+      }
+    },
+    "spell": {
+      "description": "A spell in charge of a team. Exactly one of `team`, a club id or a country code, and `teamName`, a team the almanac does not hold.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "team": {
+          "$ref": "common.schema.json#/$defs/teamRef"
+        },
+        "teamName": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "from": {
+          "$ref": "common.schema.json#/$defs/year"
+        },
+        "to": {
+          "$ref": "common.schema.json#/$defs/year"
+        },
+        "caretaker": {
+          "description": "true for a spell as caretaker.",
+          "type": "boolean"
+        }
+      }
+    },
+    "referee": {
+      "description": "The person as a referee. It holds no field in 1.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    }
+  }
+}
