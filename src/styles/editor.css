@@ -6,3 +6,13 @@
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 .toast { padding: 8px 12px; background: var(--color-surface); border-left: 4px solid var(--color-accent); }
 .toast[role='alert'] { border-left-color: var(--color-danger); color: var(--color-danger); }
+/* an almanac's row holds its text, then Delete, Duplicate, Rename and Open; beside the text at the tablet's width and on their own
+   line under it on the phone, right-aligned, Open last, without squeezing the text */
+.career-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px 12px; }
+.career-text { flex: 1 1 140px; min-width: 0; }
+.career-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.career-keys .btn { padding-inline: calc(var(--slant) + 6px); }
+/* the two groups of Open's GitHub list, official and community, each under a label-sized heading */
+.almanacs-group + .almanacs-group { margin-top: 16px; }
+.almanacs-group-head { margin: 0 0 4px; color: var(--color-muted); }
+.almanacs-line { margin: 0; }

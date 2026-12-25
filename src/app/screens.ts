@@ -14,6 +14,7 @@ export type Folder = (typeof FOLDERS)[number]
 
 export type Screen =
   | { name: 'start' }
+  | { name: 'open' }
   | { name: 'almanac'; key: string; tab: Tab }
   | { name: 'record'; key: string; tab: Folder; id: string; at?: string }
 
@@ -26,6 +27,7 @@ const isScreen = (v: unknown): v is Screen => {
   if (!v || typeof v !== 'object') return false
   const o = v as Record<string, unknown>
   if (o.name === 'start') return true
+  if (o.name === 'open') return true
   if (typeof o.key !== 'string' || o.key === '') return false
   if (o.name === 'almanac') return typeof o.tab === 'string' && isTab(o.tab)
   if (o.name === 'record') {
@@ -38,6 +40,7 @@ const isScreen = (v: unknown): v is Screen => {
 /** The address of a screen, `#/` for the list. */
 export function addressOf(screen: Screen): string {
   if (screen.name === 'start') return '#/'
+  if (screen.name === 'open') return '#/open'
   const key = encodeURIComponent(screen.key)
   if (screen.name === 'almanac') return `#/a/${key}/${screen.tab}`
   const base = `#/a/${key}/${screen.tab}/${encodeURIComponent(screen.id)}`
@@ -62,6 +65,7 @@ export function parseAddress(address: string): Screen {
   if (path === '' || path === '/') return START
   if (!path.startsWith('/')) return START
   const parts = path.slice(1).split('/')
+  if (parts[0] === 'open') return parts.length === 1 && query === '' ? { name: 'open' } : START
   if (parts[0] !== 'a' || parts.length < 3 || parts.length > 4) return START
   const key = decode(parts[1]!)
   if (key === null || key === '') return START

@@ -1,8 +1,15 @@
 // The app: renders the screen useNav reads from the address and applies the scroll rule after each move.
 import { useLayoutEffect } from 'react'
 
-import { currentScreen, useNav } from './screens.ts'
+import { currentScreen, useNav, type Screen } from './screens.ts'
 import { openAtAnchor, restoreTo } from './scroll.ts'
+import { Clubs } from '../screens/Clubs.tsx'
+import { Check } from '../screens/Check.tsx'
+import { Export } from '../screens/Export.tsx'
+import { Manifest } from '../screens/Manifest.tsx'
+import { Nations } from '../screens/Nations.tsx'
+import { Open } from '../screens/Open.tsx'
+import { People } from '../screens/People.tsx'
 import { Start } from '../screens/Start.tsx'
 
 /** the scroll after each move of the navigation: a screen opened at its anchor (the push or the reset already put the window at the
@@ -16,13 +23,27 @@ function useScrollRule() {
   }, [move])
 }
 
+function ScreenView({ screen }: { screen: Screen }) {
+  if (screen.name === 'start') return <Start />
+  if (screen.name === 'open') return <Open />
+  if (screen.name === 'almanac') {
+    if (screen.tab === 'people') return <People />
+    if (screen.tab === 'clubs') return <Clubs />
+    if (screen.tab === 'nations') return <Nations />
+    if (screen.tab === 'almanac') return <Manifest />
+    if (screen.tab === 'check') return <Check />
+    return <Export />
+  }
+  return null
+}
+
 export function App() {
   const screen = useNav(currentScreen)
   useScrollRule()
   return (
     <div data-app-content="">
       <div data-screen-root="">
-        {screen.name === 'start' && <Start />}
+        <ScreenView screen={screen} />
       </div>
     </div>
   )
