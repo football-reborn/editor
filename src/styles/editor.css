@@ -1,4 +1,4 @@
-/* The editor's own styles: the fields that need more than .field, the spinner and the toast. */
+/* The editor's own styles: the people and club lists, record heads and tabs, rows editor, fields, spinner and toast. */
 .field-area { padding-block: 8px; resize: vertical; }
 /* the fields of a record's panels: one column on the phone, columns at least 220 px wide from 900 px; text areas, pitches,
    rows, notes and errors span the whole width */
@@ -40,16 +40,24 @@
 }
 .people-list-head { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
 /* the list pane's filters stay behind the Filters button at every width; from 900 px the panel opens in place in two columns */
+.people-list-head .filter-fold-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
 @media (min-width: 900px) {
-  .people-list-head .filter-fold-bar { display: flex; }
   .people-list-head .filter-fold > .filter-fold-panel { display: none; margin-top: 0; }
   .people-list-head .filter-fold[data-open='true'] > .filter-fold-panel {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px;
   }
 }
 .people-search { flex: 1 1 180px; min-width: 0; }
-.people-tools { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.people-count { text-transform: none; letter-spacing: 0.02em; align-self: center; }
+.people-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.people-sort { flex: 1 1 80px; min-width: 0; }
+.people-sort label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.people-sort select { width: 100%; min-width: 0; }
+.people-count { flex: none; white-space: nowrap; text-transform: none; letter-spacing: 0.02em; align-self: center; }
+.filter-fold-meta { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 4px; }
+.filter-fold-panel > .btn-text { align-self: flex-start; }
+@media (min-width: 900px) {
+  .people-list-head .filter-fold[data-open='true'] > .filter-fold-panel > .btn-text { grid-column: 1 / -1; justify-self: start; }
+}
 .people-row { padding-top: 6px; padding-bottom: 6px; }
 .people-row[aria-current='true'] { background: var(--color-raised); }
 .people-row[aria-current='true']::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--color-own); }
@@ -58,11 +66,19 @@
 .people-choose { padding: 24px 0; }
 
 /* a person's head and tabs */
-.person-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
-.person-head-text { flex: 1 1 160px; min-width: 0; }
-.person-head-name { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
-.person-head-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.person-head { display: flex; flex-direction: column; gap: 8px; }
+.person-head-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.person-head-name { flex: 1 1 0; min-width: 0; margin: 0; font-size: 22px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.person-head-meta { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.person-head-meta > .t-data { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-head-meta > p:last-child { flex: none; white-space: nowrap; }
+.person-head-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; flex: none; }
 .person-head-keys .btn { padding-inline: calc(var(--slant) + 6px); }
+.person-head-actions, .person-head-back { flex: none; }
+.btn.text-danger { color: var(--color-danger); }
+.record-actions { display: flex; flex-direction: column; gap: 8px; }
+.record-action { width: 100%; }
+.record-action + .record-action-danger { margin-top: 12px; }
 .person-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .person-chip { text-transform: none; letter-spacing: 0; }
 .person-chip-remove { padding: 0 4px; }
@@ -83,6 +99,13 @@
 .rating-range { flex: 1 1 0; min-width: 0; min-height: var(--touch-min); accent-color: var(--color-accent); }
 .rating-number { width: 5.5rem; flex: none; }
 .rows-editor-item { display: flex; flex-direction: column; gap: 8px; }
+.rows-editor-open { display: flex; width: 100%; min-height: var(--touch-min); align-items: center; justify-content: space-between; gap: 8px;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rows-editor-open:focus-visible { background: var(--color-raised); }
+.rows-editor-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows-editor-open::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 2px; border-right: 2px solid var(--color-muted);
+  border-bottom: 2px solid var(--color-muted); transform: rotate(45deg); }
+.rows-editor-open[aria-expanded='true']::after { transform: rotate(-135deg); }
 .rows-editor-row { align-items: end; }
 .rows-editor-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .rows-editor-keys .btn { padding-inline: calc(var(--slant) + 6px); }
@@ -124,10 +147,11 @@
 .pitch-ground-across { display: none; }
 .pitch-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 
-/* the record's sections: on the phone the tabs scroll sideways instead of wrapping */
+/* the record's sections: on the phone the tabs wrap in three equal columns, every section visible without sideways scrolling */
 @media (max-width: 899.98px) {
-  .person-tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
-  .person-tabs > .btn { flex: none; }
+  .person-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .person-tabs > .btn { width: 100%; min-width: 0; min-height: var(--touch-min); padding: 0 calc(var(--slant) + 4px);
+    font-size: 13px; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* the ratings: one group column on the phone, two on a tablet, three on a desktop */

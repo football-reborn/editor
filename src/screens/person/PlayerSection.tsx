@@ -42,10 +42,17 @@ export function PlayerSection({ doc, change, clubs }: {
           onChange={(value) => change(['player'], changePlayerRole(player, value))}
         />
         <div className="pitches-grid fields-span">
-          <Pitch
-            mode="main" positions={mainPositions} main={mainPosition || null} label={t('new-person.position')}
-            pointer="/player/mainPosition" onMain={setMain}
-          />
+          {role === 'goalkeeper' && mainPositions.length === 0 ? (
+            <div className="flex flex-col gap-3" data-testid="main-position-text">
+              <p className="t-label m-0 text-muted">{t('new-person.position')}</p>
+              <p className="m-0">{t('role.goalkeeper')}</p>
+            </div>
+          ) : (
+            <Pitch
+              mode="main" positions={mainPositions} main={mainPosition || null} label={t('new-person.position')}
+              pointer="/player/mainPosition" onMain={setMain}
+            />
+          )}
           <Pitch
             mode="other" positions={othersFor(mainPosition)} main={mainPosition || null} others={others}
             label={t('person.other-positions')} pointer="/player/otherPositions"

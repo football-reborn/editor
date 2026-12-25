@@ -1,6 +1,7 @@
 // The Career section of a person's record: the club seasons and the national-team spans. A row switches between the almanac's
 // club or country and a free name by replacing one key with the other; a new club row proposes the next season and same club.
 import { nextCareerRow } from '../../app/person-edit.ts'
+import { careerSummary, nationalCareerSummary } from '../../app/row-summaries.ts'
 import type { ClubHead, Doc } from '../../core/types.ts'
 import { docs, int, isDoc, text } from '../../core/values.ts'
 import { CheckField } from '../../components/CheckField.tsx'
@@ -179,6 +180,7 @@ export function CareerSection({ doc, change, clubs, almanacYear }: {
       <RowsEditor
         label={t('person.career.club')} rows={career} pointer="/player/career"
         addLabel={t('person.career.add-club')}
+        summary={(row) => careerSummary(row, clubs)}
         newRow={() => nextCareerRow(career, text(player.mainClub) ?? '', String(almanacYear))}
         onChange={(next) => change(['player', 'career'], next.length === 0 ? undefined : next)}
         renderRow={(row, set, index, replace) => (
@@ -187,7 +189,8 @@ export function CareerSection({ doc, change, clubs, almanacYear }: {
       />
       <RowsEditor
         label={t('person.career.national')} rows={national} pointer="/player/nationalTeam"
-        addLabel={t('person.career.add-national')} newRow={newNational}
+        addLabel={t('person.career.add-national')} summary={(row) => nationalCareerSummary(row)}
+        newRow={newNational}
         onChange={(next) => change(['player', 'nationalTeam'], next.length === 0 ? undefined : next)}
         renderRow={(row, set, index, replace) => (
           <NationalRow row={row} index={index} set={set} replace={replace} />

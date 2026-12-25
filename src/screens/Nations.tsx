@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { currentScreen, useNav } from '../app/screens.ts'
 import { newNationDoc, unknownFieldsOfNation } from '../app/nation-edit.ts'
 import { loadIssueContent, recordIssues } from '../app/record-issues.ts'
+import { requestRowOpen } from '../app/row-summaries.ts'
 import type { Refusal } from '../core/format.ts'
 import type { NationHead } from '../core/types.ts'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
@@ -32,11 +33,12 @@ const NATION_SECTIONS: readonly NationSectionId[] = ['trophies', 'sources']
 
 const sectionForPointer = (pointer: string): NationSectionId => (pointer.split('/')[1] === 'sources' ? 'sources' : 'trophies')
 
-function focusPointer(pointer: string): void {
+function focusPointer(pointer: string, tries = 2): void {
   if (pointer === '') {
     document.querySelector<HTMLElement>('[data-nation-head]')?.focus()
     return
   }
+  requestRowOpen(pointer)
   const segments = pointer.split('/').filter((s) => s !== '')
   for (let i = segments.length; i > 0; i--) {
     const path = '/' + segments.slice(0, i).join('/')
@@ -46,6 +48,10 @@ function focusPointer(pointer: string): void {
       el.scrollIntoView?.({ block: 'center' })
       return
     }
+  }
+  if (tries > 0) {
+    requestAnimationFrame(() => focusPointer(pointer, tries - 1))
+    return
   }
   document.querySelector<HTMLElement>('[data-nation-head]')?.focus()
 }
@@ -113,6 +119,7 @@ function NationRecord({ almanacKey, id, at, wide, onBack }: {
   const { doc, change, state, missing } = useRecord(almanacKey, 'nations', id)
   const [issues, setIssues] = useState<Refusal[]>([])
   const [section, setSection] = useState<NationSectionId>('trophies')
+  const [actionsOpen, setActionsOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteRefs, setDeleteRefs] = useState<RefPerson[] | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -206,24 +213,33 @@ function NationRecord({ almanacKey, id, at, wide, onBack }: {
 
   return (
     <div className="flex flex-col gap-4" data-testid="nation-record" data-id={id}>
-      {!wide && (
-        <button type="button" className="btn btn-back self-start" data-testid="btn-back-nations" onClick={onBack}>
-          <Icon name="back" />{t('nations.back')}
-        </button>
-      )}
       <section className="person-head panel" data-testid="nation-head" data-nation-head="" tabIndex={-1} aria-labelledby="nation-head-name">
-        <div className="person-head-text">
+        <div className="person-head-top">
+          {!wide && (
+            <button type="button" className="btn btn-back person-head-back" data-testid="btn-back-nations" onClick={onBack}>
+              <Icon name="back" />{t('nations.back')}
+            </button>
+          )}
           <h2 id="nation-head-name" className="person-head-name" data-testid="nation-name">{displayName}</h2>
+          {wide ? (
+            <div className="person-head-keys">
+              <button type="button" className="btn text-danger" data-testid="btn-nation-delete" onClick={openDelete}>
+                {t('person.delete')}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button" className="btn person-head-actions" data-testid="btn-nation-actions"
+              onClick={() => setActionsOpen(true)}
+            >{t('person.actions')}</button>
+          )}
+        </div>
+        <div className="person-head-meta">
           <p className="t-data m-0 text-muted" data-testid="nation-id">{id}</p>
           <p
             role="status" aria-live="polite" data-testid="nation-state" data-state={state}
             className={`t-label m-0 ${state === 'error' ? 'text-danger' : 'text-muted'}`}
           >{state === 'saved' ? t('person.saved') : state === 'saving' ? t('person.saving') : t('person.save-error')}</p>
-        </div>
-        <div className="person-head-keys">
-          <button type="button" className="btn" data-testid="btn-nation-delete" onClick={openDelete}>
-            {t('person.delete')}
-          </button>
         </div>
       </section>
 
@@ -263,6 +279,17 @@ function NationRecord({ almanacKey, id, at, wide, onBack }: {
         <TrophiesSection key={id} almanacKey={almanacKey} team={id} doc={doc} change={change} />
       )}
       {section === 'sources' && <SourcesSection key={id} doc={doc} change={change} other={unknownFieldsOfNation(doc)} />}
+
+      {actionsOpen && (
+        <Sheet id="nation-actions" title={t('person.actions')} onClose={() => setActionsOpen(false)}>
+          <div className="record-actions">
+            <button
+              type="button" className="btn record-action record-action-danger text-danger" data-testid="btn-nation-delete"
+              onClick={() => { setActionsOpen(false); openDelete() }}
+            >{t('person.delete')}</button>
+          </div>
+        </Sheet>
+      )}
 
       {deleteOpen && (
         <ConfirmDialog
@@ -325,7 +352,9 @@ export function Nations() {
           </button>
         </div>
       </div>
-      {nations.length === 0 && <EmptyState text={t('nations.empty')} testId="nations-empty" />}
+      {nations.length === 0 && (
+        <EmptyState text={`${t('nations.empty')} ${t('nations.empty-add')}`} testId="nations-empty" />
+      )}
       {nations.length > 0 && (
         <ul className="rows m-0 list-none p-0" aria-label={t('nations.list')} data-testid="nations-list" data-count={nations.length}>
           {[...nations].sort((a, b) => countryName(a.id).localeCompare(countryName(b.id))).map((head) => (
@@ -348,7 +377,7 @@ export function Nations() {
             <NationRecord almanacKey={key} id={recordId} at={at} wide={wide} onBack={backToList} />
           </div>
         )}
-        {wide && !recordId && <p className="people-choose m-0 text-muted" data-testid="nations-choose">{t('nations.choose')}</p>}
+        {wide && !recordId && nations.length > 0 && <p className="people-choose m-0 text-muted" data-testid="nations-choose">{t('nations.choose')}</p>}
       </div>
       {newOpen && (
         <NewNationDialog almanacKey={key} takenIds={nations.map((nation) => nation.id)} onClose={() => setNewOpen(false)} />
