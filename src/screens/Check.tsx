@@ -317,8 +317,11 @@ export function Check() {
                             <dd className="t-data m-0">{formatCount(size.need[role])}</dd>
                           </div>
                         ))}
+                        <div className="col-span-2">
+                          <dt className="t-label text-muted">{t('check.size.head.filled')}</dt>
+                          <dd className="t-note m-0">{sizeStatus(size, report)}</dd>
+                        </div>
                       </dl>
-                      <p className="t-note m-0">{sizeStatus(size, report)}</p>
                     </li>
                   ))}
                 </ul>

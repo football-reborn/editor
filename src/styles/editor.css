@@ -28,6 +28,14 @@
 .career-keys .btn { padding-inline: calc(var(--slant) + 6px); }
 /* the new DNA bank sheet's optional fields fold under a summary with a full tap target */
 .more-details > summary { display: flex; align-items: center; min-height: var(--touch-min); cursor: pointer; }
+.more-details > summary::-webkit-details-marker { display: none; }
+.more-details > summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-left: 10px; border-right: 2px solid var(--color-muted);
+  border-bottom: 2px solid var(--color-muted); transform: rotate(45deg); }
+.more-details[open] > summary::after { transform: rotate(-135deg); }
+/* a repository's row: its name with the stars and the tag beside it, then its address on a line of its own */
+.repo-row > .almanac-name { grid-column: 1; align-self: center; }
+.repo-row > .almanac-stars, .repo-row > .tag { grid-row: 1; }
+.repo-row > .almanac-version { grid-column: 1 / -1; }
 /* the two groups of Open's GitHub list, official and community, each under a label-sized heading */
 .almanacs-group + .almanacs-group { margin-top: 16px; }
 .almanacs-group-head { margin: 0 0 4px; color: var(--color-muted); }
