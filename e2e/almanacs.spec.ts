@@ -79,7 +79,7 @@ test('a zip with a refused record opens, the check lists it and its key opens th
   await importZip(page, zip, 'refused.zip')
   await page.getByTestId('tab-check').click()
   await expect(page.getByTestId('check-problems-section')).toBeVisible()
-  await expect(page.getByTestId('check-summary')).not.toHaveText('The almanac passes.')
+  await expect(page.getByTestId('check-summary')).not.toHaveText('No problems found.')
   const problem = page.getByTestId('check-problem-0')
   await expect(problem).toBeVisible()
   await expect(problem).toHaveAttribute('data-code', 'colour')

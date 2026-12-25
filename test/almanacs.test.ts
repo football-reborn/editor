@@ -68,8 +68,9 @@ test('newManifest keeps the format fields and only the filled manifest fields', 
   assert.equal(content.extras.size, 0)
 })
 
-test('exportState tells never exported, changed and clean', () => {
-  assert.equal(exportState({ revision: 1, exported: null }), 'none')
+test('exportState tells untouched, never exported with changes, changed and clean', () => {
+  assert.equal(exportState({ revision: 1, exported: null }), 'clean')
+  assert.equal(exportState({ revision: 2, exported: null }), 'none')
   assert.equal(exportState({ revision: 3, exported: { revision: 2, at: 10 } }), 'changed')
   assert.equal(exportState({ revision: 2, exported: { revision: 2, at: 10 } }), 'clean')
 })

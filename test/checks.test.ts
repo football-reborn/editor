@@ -46,12 +46,12 @@ test('every refusal code has its title in the catalogue', () => {
   assert.equal(refusalTitle('missing-field'), t('issue.missing-field'))
 })
 
-test('the tab badge is OK, the number of problems, or a dash for unknown and old results', () => {
-  assert.equal(checkTabText(null, 1), '–')
+test('the tab badge is OK, the number of problems, or nothing for unknown and old results', () => {
+  assert.equal(checkTabText(null, 1), '')
   assert.equal(checkTabText(result(1, 0), 1), 'OK')
   assert.equal(checkTabText(result(1, 3), 1), '3')
   assert.equal(checkTabText(result(1, 1200), 1), '1,200')
-  assert.equal(checkTabText(result(1, 0), 2), '–')
+  assert.equal(checkTabText(result(1, 0), 2), '')
   assert.equal(checkStale(null, 1), true)
   assert.equal(checkStale(result(1), 1), false)
   assert.equal(checkStale(result(1), 2), true)
@@ -98,7 +98,7 @@ test('a refusal opens its record at the pointer, or the Almanac tab for the mani
     name: 'Manifest', screen: 'almanac', folder: null, id: null, at: '/year',
   })
   assert.deepEqual(refusalPlace('manifest.json', '/year', heads, null), {
-    name: 'Almanac', screen: 'almanac', folder: null, id: null, at: '/year',
+    name: 'Details', screen: 'almanac', folder: null, id: null, at: '/year',
   })
   assert.equal(refusalPlace('README.md', '', heads, 'Manifest').screen, null)
 })

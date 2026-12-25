@@ -1,4 +1,4 @@
-// Export: the Export tab of an open almanac: when it was last exported, the repository zip and game file downloads, Play it,
+// Export: the Export tab of an open DNA bank: when it was last exported, Play it, the repository zip and game file downloads,
 // and the three publishing steps from the authors' guide.
 import { useEffect, useRef, useState } from 'react'
 
@@ -56,7 +56,8 @@ export function Export() {
   const stored = useChecks((s) => s.results[key] ?? null)
   const current = info ? currentCheck({ [key]: stored ?? undefined }, key, info.revision) : null
   const state = info ? exportState(info) : 'clean'
-  const warning = state === 'none' ? t('export.never') : state === 'changed' ? t('export.older') : null
+  const warning = state === 'clean' ? null : t('export.warning')
+  const never = info !== null && info.exported === null
   const known = current !== null
   const problems = current ? current.total : 0
   const hasProblems = known && problems > 0
@@ -210,6 +211,12 @@ export function Export() {
               {t('export.last', { date: formatDateTime(info.exported.at) })}
             </p>
           )}
+          {never && (
+            <p
+              className={`t-data m-0 ${state === 'clean' ? 'text-muted' : 'text-warning'}`}
+              data-testid="export-never"
+            >{t('export.never')}</p>
+          )}
           {warning && <p role="status" className="m-0 text-warning" data-testid="export-warning">{warning}</p>}
         </section>
 
@@ -236,40 +243,9 @@ export function Export() {
           </div>
         )}
 
-        <section className="panel flex flex-col gap-4" data-testid="export-downloads">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="t-note m-0 min-w-0 flex-1 text-muted">{t('export.zip-hint')}</p>
-            <button
-              type="button" className="btn btn-primary" data-testid="btn-export-zip"
-              disabled={busy !== null || !known} onClick={() => { void exportZip() }}
-            >{t('export.zip')}</button>
-          </div>
-          {hasProblems && (
-            <p className="t-note m-0 text-warning" data-testid="export-zip-no-build">{t('export.zip-no-build')}</p>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="t-note m-0 min-w-0 flex-1 text-muted">{t('export.build-hint')}</p>
-            <button
-              type="button" className="btn" data-testid="btn-export-build"
-              disabled={busy !== null || !known || hasProblems} onClick={() => { void exportBuild() }}
-            >{t('export.build')}</button>
-          </div>
-        </section>
-
-        {busy !== null && (
-          <div className="flex items-center gap-3" role="status" data-testid="export-progress">
-            <Spinner label={progressText(progress)} />
-            <p className="m-0">{progressText(progress)}</p>
-          </div>
-        )}
-        {error && (
-          <div className="flex flex-col gap-1" data-testid="export-error-wrap">
-            <p role="alert" className="panel panel-need m-0 text-danger" data-testid="export-error">{error.text}</p>
-            {error.check && <CheckLink almanacKey={key} id="export-error-check-link" />}
-          </div>
-        )}
-
         <section className="panel flex flex-col gap-2" data-testid="export-play">
+          <h2 className="t-label m-0 text-muted">{t('export.play')}</h2>
+          <p className="t-note m-0 text-muted">{t('export.play-line')}</p>
           <div className="flex flex-wrap justify-end">
             <button
               type="button" className="btn btn-primary" data-testid="btn-play"
@@ -308,6 +284,40 @@ export function Export() {
             </div>
           )}
         </section>
+
+        <section className="panel flex flex-col gap-4" data-testid="export-downloads">
+          <h2 className="t-label m-0 text-muted">{t('export.download')}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="t-note m-0 min-w-0 flex-1 text-muted">{t('export.zip-hint')}</p>
+            <button
+              type="button" className="btn" data-testid="btn-export-zip"
+              disabled={busy !== null || !known} onClick={() => { void exportZip() }}
+            >{t('export.zip')}</button>
+          </div>
+          {hasProblems && (
+            <p className="t-note m-0 text-warning" data-testid="export-zip-no-build">{t('export.zip-no-build')}</p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="t-note m-0 min-w-0 flex-1 text-muted">{t('export.build-hint')}</p>
+            <button
+              type="button" className="btn" data-testid="btn-export-build"
+              disabled={busy !== null || !known || hasProblems} onClick={() => { void exportBuild() }}
+            >{t('export.build')}</button>
+          </div>
+        </section>
+
+        {busy !== null && (
+          <div className="flex items-center gap-3" role="status" data-testid="export-progress">
+            <Spinner label={progressText(progress)} />
+            <p className="m-0">{progressText(progress)}</p>
+          </div>
+        )}
+        {error && (
+          <div className="flex flex-col gap-1" data-testid="export-error-wrap">
+            <p role="alert" className="panel panel-need m-0 text-danger" data-testid="export-error">{error.text}</p>
+            {error.check && <CheckLink almanacKey={key} id="export-error-check-link" />}
+          </div>
+        )}
 
         <section className="panel flex flex-col gap-2" data-testid="export-publish">
           <h2 className="t-label m-0 text-muted">{t('export.publish')}</h2>

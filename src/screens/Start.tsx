@@ -1,6 +1,7 @@
-// Start: the editor's first screen, with the wordmark, the almanacs kept in this browser, New almanac and Open an almanac, and the
-// footer. Each row opens, renames, duplicates or deletes its almanac; New almanac opens a sheet of the manifest's first fields.
-import { useEffect, useState } from 'react'
+// Start: the editor's first screen, with the wordmark, the DNA banks kept in this browser, New DNA bank and Open a DNA bank, and
+// the footer. Each row opens, renames, duplicates or deletes its DNA bank; New DNA bank opens a sheet with the name and, folded
+// under More details, the rest of the manifest's first fields.
+import { useEffect, useRef, useState } from 'react'
 
 import wordmark from '../assets/marks/game-wordmark.svg'
 import { GAME_BUILD, GAME_VERSION, LICENCES_URL } from '../app/publisher.ts'
@@ -63,9 +64,7 @@ function AlmanacRow({ a, onDelete, onDuplicate, onRename, onOpen }: {
         <span className="text-muted" data-testid="almanac-counts">{peopleText(a.people)} · {clubsText(a.clubs)}</span>
         <span className="text-muted" data-testid="almanac-changed">{t('start.changed-at', { date: formatDate(a.changedAt) })}</span>
         {state !== 'clean' && (
-          <span className="text-warning" data-testid="almanac-export-state">
-            {state === 'none' ? t('start.not-exported') : t('start.changed')}
-          </span>
+          <span className="text-warning" data-testid="almanac-export-state">{t('export.warning')}</span>
         )}
       </div>
       <div className="career-keys">
@@ -114,8 +113,14 @@ export function Start() {
   const [language, setLanguage] = useState('en')
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
+  const detailsRef = useRef<HTMLDetailsElement>(null)
+  const yearInvalid = !isAlmanacYear(year)
 
   useEffect(() => { void useAlmanacs.getState().load() }, [])
+
+  useEffect(() => {
+    if (newOpen && yearInvalid && detailsRef.current) detailsRef.current.open = true
+  }, [newOpen, yearInvalid])
 
   const doomed = list?.find((a) => a.key === confirmKey) ?? null
 
@@ -199,18 +204,19 @@ export function Start() {
         <div className="flex flex-col gap-2">
           <h1 className="m-0"><img src={wordmark} alt={t('app.title')} className="block h-auto w-full max-w-[360px]" /></h1>
           <p className="m-0 text-muted" data-testid="start-editor">{t('start.editor')}</p>
+          <p className="m-0" data-testid="start-about">{t('start.about')}</p>
         </div>
         {!supported && (
           <p role="alert" className="panel panel-need m-0 text-danger" data-testid="start-no-storage">{t('start.no-storage')}</p>
         )}
         {supported && (
           <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn" data-testid="btn-open-almanac" onClick={() => push({ name: 'open' })}>
-                {t('start.open')}
-              </button>
+            <div className="flex flex-wrap gap-2">
               <button type="button" className="btn btn-primary" data-testid="btn-new-almanac" onClick={openNew}>
                 {t('start.new')}
+              </button>
+              <button type="button" className="btn" data-testid="btn-open-almanac" onClick={() => push({ name: 'open' })}>
+                {t('start.open')}
               </button>
             </div>
             {listError && (
@@ -222,9 +228,6 @@ export function Start() {
                 <Spinner label={t('start.loading')} />
                 <p className="m-0">{t('start.loading')}</p>
               </div>
-            )}
-            {list !== null && list.length === 0 && (
-              <p className="m-0" data-testid="start-about">{t('start.about')}</p>
             )}
             {list !== null && list.length > 0 && (
               <section aria-labelledby="almanacs-title">
@@ -291,25 +294,36 @@ export function Start() {
         >
           <div className="flex flex-col gap-3">
             <TextField label={t('start.name')} value={name} onChange={setName} id="new-almanac-name" maxLength={120} />
-            <TextArea label={t('start.description')} value={description} onChange={setDescription} id="new-almanac-description" rows={3} maxLength={2000} />
-            <NumberField label={t('start.year')} value={year} onChange={setYear} id="new-almanac-year" />
-            <SelectField
-              label={t('start.licence')} value={licence} onChange={setLicence} id="new-almanac-licence"
-              options={[
-                { value: 'CC0-1.0', label: t('start.licence.cc0') },
-                { value: 'CC-BY-4.0', label: t('start.licence.by') },
-                { value: 'CC-BY-SA-4.0', label: t('start.licence.by-sa') },
-                { value: 'other', label: t('start.licence.other') },
-              ]}
-            />
-            {licence === 'other' && (
-              <TextField label={t('start.licence-other')} value={licenceOther} onChange={setLicenceOther} id="new-almanac-licence-other" maxLength={120} />
-            )}
-            <TextArea label={t('start.authors')} value={authors} onChange={setAuthors} id="new-almanac-authors" rows={3} hint={t('start.authors-hint')} />
-            <TextField
-              label={t('start.language')} value={language} onChange={setLanguage} id="new-almanac-language"
-              hint={t('start.language-hint')} maxLength={35} placeholder="en"
-            />
+            <details
+              ref={detailsRef} className="more-details"
+              onToggle={(e) => { if (!isAlmanacYear(year)) e.currentTarget.open = true }}
+            >
+              <summary className="more-details-summary t-label text-muted">{t('start.more-details')}</summary>
+              <div className="mt-3 flex flex-col gap-3">
+                <TextArea label={t('start.description')} value={description} onChange={setDescription} id="new-almanac-description" rows={3} maxLength={2000} />
+                <NumberField
+                  label={t('start.year')} value={year} onChange={setYear} id="new-almanac-year"
+                  error={yearInvalid ? t('manifest.year-error') : undefined}
+                />
+                <SelectField
+                  label={t('start.licence')} value={licence} onChange={setLicence} id="new-almanac-licence"
+                  options={[
+                    { value: 'CC0-1.0', label: t('start.licence.cc0') },
+                    { value: 'CC-BY-4.0', label: t('start.licence.by') },
+                    { value: 'CC-BY-SA-4.0', label: t('start.licence.by-sa') },
+                    { value: 'other', label: t('start.licence.other') },
+                  ]}
+                />
+                {licence === 'other' && (
+                  <TextField label={t('start.licence-other')} value={licenceOther} onChange={setLicenceOther} id="new-almanac-licence-other" maxLength={120} />
+                )}
+                <TextArea label={t('start.authors')} value={authors} onChange={setAuthors} id="new-almanac-authors" rows={3} hint={t('start.authors-hint')} />
+                <TextField
+                  label={t('start.language')} value={language} onChange={setLanguage} id="new-almanac-language"
+                  hint={t('start.language-hint')} maxLength={35} placeholder="en"
+                />
+              </div>
+            </details>
             {createError && <p role="alert" className="m-0 text-danger" data-testid="new-almanac-error">{createError}</p>}
           </div>
         </Sheet>

@@ -29,9 +29,12 @@ export interface NewAlmanacInput {
 
 export type ExportState = 'none' | 'changed' | 'clean'
 
-/** Whether the almanac has changes not exported: never exported, changed since the last export, or clean. */
+/**
+ * Whether the almanac has changes not exported: never exported with a change since it was created or opened, changed since the
+ * last export, or clean. A new, imported or copied almanac starts at revision 1 with no export, so revision 1 is untouched.
+ */
 export function exportState(info: Pick<AlmanacInfo, 'revision' | 'exported'>): ExportState {
-  if (info.exported === null) return 'none'
+  if (info.exported === null) return info.revision === 1 ? 'clean' : 'none'
   return info.revision > info.exported.revision ? 'changed' : 'clean'
 }
 

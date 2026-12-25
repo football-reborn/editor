@@ -79,7 +79,7 @@ test('a new almanac, a club, a player, the check and the same zip twice', async 
   await expectNoSideScroll(page)
 
   await page.getByTestId('tab-check').click()
-  await expect(page.getByTestId('check-summary')).toHaveText('The almanac passes.')
+  await expect(page.getByTestId('check-summary')).toHaveText('No problems found.')
   await expect(page.getByTestId('check-problems-section')).toHaveCount(0)
   await expectNoSideScroll(page)
 

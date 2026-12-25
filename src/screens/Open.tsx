@@ -1,5 +1,5 @@
-// Open: an almanac from a file (or dropped on the page), from a folder, or from GitHub's list of almanacs; the worker stores it and
-// any files left out are listed in a sheet before the almanac opens.
+// Open: a DNA bank from a file (or dropped on the page), from a folder, or from GitHub's list of DNA banks; the worker stores it
+// and any files left out are listed in a sheet before the DNA bank opens.
 import { useEffect, useRef, useState } from 'react'
 
 import { useNav } from '../app/screens.ts'
@@ -22,8 +22,16 @@ export function importErrorText(code: string): string {
 type SearchState = 'searching' | 'ok' | 'offline' | 'limit' | 'failed'
 type Busy = { kind: 'file' | 'folder' | 'github'; label: string }
 
-const starsText = (n: number): string =>
-  n === 1 ? t('open.stars.one', { n: formatCount(n) }) : t('open.stars.other', { n: formatCount(n) })
+const repoName = (repo: string): string => {
+  const short = repo.slice(repo.lastIndexOf('/') + 1)
+  return short.split('-').filter((word) => word !== '')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ')
+}
+
+const starsText = (n: number): string => t('open.stars.on', { n: formatCount(n) })
+
+const starsLabel = (n: number): string =>
+  n === 1 ? t('open.stars.label.one', { n: formatCount(n) }) : t('open.stars.label.other', { n: formatCount(n) })
 
 const skippedText = (n: number): string =>
   n === 1 ? t('open.skipped.one', { n: formatCount(n) }) : t('open.skipped.other', { n: formatCount(n) })
@@ -40,9 +48,12 @@ function RepoRow({ repo, official, disabled, onChoose }: {
         type="button" className="row-btn almanac-row" data-testid={`open-repo-${repo.repo}`} data-kind={official ? 'official' : 'github'}
         disabled={disabled} aria-label={t('open.choose', { repo: repo.repo })} onClick={onChoose}
       >
-        <span className="min-w-0 wrap-anywhere almanac-name">{repo.repo}</span>
+        <span className="min-w-0 wrap-anywhere almanac-name">{repoName(repo.repo)}</span>
+        <span className="t-data text-muted wrap-anywhere almanac-version">{repo.repo}</span>
+        {repo.stars > 0 && (
+          <span className="t-data text-muted almanac-stars" aria-label={starsLabel(repo.stars)}>{starsText(repo.stars)}</span>
+        )}
         <span className="tag t-label">{t(official ? 'open.official' : 'open.unofficial')}</span>
-        {!official && <span className="t-data text-muted almanac-stars">{starsText(repo.stars)}</span>}
         <span className="text-muted almanac-note">{repo.description}</span>
       </button>
     </li>

@@ -99,7 +99,7 @@ test('a full-size almanac changes one attribute and exports only that file and t
 
   const checkStart = Date.now()
   await page.getByTestId('tab-check').click()
-  await expect(page.getByTestId('check-summary')).toHaveText('The almanac passes.', { timeout: 120_000 })
+  await expect(page.getByTestId('check-summary')).toHaveText('No problems found.', { timeout: 120_000 })
   const checkMs = Date.now() - checkStart
 
   await page.getByTestId('tab-export').click()

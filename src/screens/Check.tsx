@@ -1,4 +1,4 @@
-// Check: the Check tab of an open almanac: runs the check when opened if the last result is old, lists the problems by kind
+// Check: the Check tab of an open DNA bank: runs the check when opened if the last result is old, lists the problems by kind
 // in a VirtualList and the notes under them, then the counts and the six world sizes.
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -34,7 +34,7 @@ const sizeName = (size: WorldSize): string =>
   size.secondDivision ? t('check.size.second', { leagues: size.leagues }) : t(`check.size.${size.leagues}` as Key)
 
 const sizeStatus = (size: WorldSize, report: SizeReport): string => {
-  if (size.fillsAlone) return t('check.size.yes')
+  if (size.fillsAlone) return t('check.size.nothing')
   if (report.areas && size.missingLeagues > 0) {
     return t('check.size.areas', { n: formatCount(report.areas.length) })
   }
@@ -47,7 +47,7 @@ const sizeStatus = (size: WorldSize, report: SizeReport): string => {
     const clubs = size.missingClubs
     parts.push(t(clubs === 1 ? 'check.size.clubs.one' : 'check.size.clubs.other', { n: formatCount(clubs), count: clubs }))
   }
-  return t('check.size.generates', { list: parts.join(', ') })
+  return parts.length === 0 ? t('check.size.nothing') : parts.join(', ')
 }
 
 function ProblemRow({ refusal, place, onOpen, testId }: {
@@ -141,6 +141,8 @@ export function Check() {
       ? t('check.passes')
       : t(shown.total === 1 ? 'check.problems.one' : 'check.problems.other', { n: formatCount(shown.total), count: shown.total })
     : ''
+  const empty = shown !== null && shown.total === 0 && report !== null && report.clubs === 0
+    && ROLES.every((role) => report.players[role] === 0)
 
   return (
     <AlmanacFrame tab="check">
@@ -154,6 +156,7 @@ export function Check() {
             onClick={() => { void run() }}
           >{t('check.run')}</button>
         </div>
+        {empty && <p className="m-0" data-testid="check-empty">{t('check.empty')}</p>}
         {running && (
           <div className="flex items-center gap-3" role="status" data-testid="check-progress">
             <Spinner label={progressText(progress)} />
@@ -268,6 +271,7 @@ export function Check() {
 
             <section aria-labelledby="check-sizes-head" data-testid="check-sizes">
               <h2 id="check-sizes-head" className="t-label m-0 mb-2 text-muted">{t('check.sizes')}</h2>
+              <p className="t-note m-0 mb-2 text-muted" data-testid="check-sizes-note">{t('check.sizes-note')}</p>
               {wide ? (
                 <div className="stats-scroll" data-testid="check-sizes-table">
                   <table className="stats-table">

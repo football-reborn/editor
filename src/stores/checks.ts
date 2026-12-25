@@ -43,9 +43,9 @@ export function checkStale(result: CheckResult | null | undefined, revision: num
   return !result || result.revision !== revision
 }
 
-/** The Check tab's badge: OK when it passes, the number of problems, or a dash when the result is unknown or old. */
+/** The Check tab's badge: OK when it passes, the number of problems, or nothing when the result is unknown or old. */
 export function checkTabText(result: CheckResult | null | undefined, revision: number): string {
-  if (!result || result.revision !== revision) return t('check.tab.unknown')
+  if (!result || result.revision !== revision) return ''
   if (result.total === 0) return t('check.tab.ok')
   return formatCount(result.total)
 }

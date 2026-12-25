@@ -1,5 +1,5 @@
-// AlmanacFrame: the frame of an open almanac, with Back to the list, the name, the export warning as a key to Export, and the six
-// tabs at the foot on every size.
+// AlmanacFrame: the frame of an open DNA bank, with Back to the list, the name, the export warning as a key to Export at the
+// head's right end, and the six tabs at the foot on every size.
 import { useEffect, type ReactNode } from 'react'
 
 import { START, currentScreen, useNav, type Tab } from '../app/screens.ts'
@@ -20,19 +20,20 @@ export function AlmanacFrame({ tab, children }: { tab: Tab; children?: ReactNode
   const loading = openKey !== key || (info === null && error === null)
   useEffect(() => { if (key !== '') void open(key) }, [key, open])
   const state = info ? exportState(info) : 'clean'
-  const warning = state === 'none' ? t('start.not-exported') : state === 'changed' ? t('start.changed') : null
+  const warning = state === 'clean' ? null : t('export.warning')
   const toList = () => reset(START)
   return (
     <ScreenFrame
       name="almanac" title={info?.name ?? t('almanac.loading')} onBack={toList} backLabel={t('almanac.back')}
+      action={info && warning && tab !== 'export' ? (
+        <button
+          type="button" className="btn-text text-warning" data-testid="btn-export-warning"
+          title={warning} aria-label={warning}
+          onClick={() => reset({ name: 'almanac', key, tab: 'export' })}
+        >{t('tab.export')}</button>
+      ) : undefined}
       wide="full" tabs={<TabBar almanacKey={key} current={tab} />}
     >
-      {info && warning && tab !== 'export' && (
-        <button
-          type="button" className="btn-text text-warning mb-2" data-testid="btn-export-warning"
-          onClick={() => reset({ name: 'almanac', key, tab: 'export' })}
-        >{warning}</button>
-      )}
       {loading && (
         <div className="flex items-center gap-3" role="status" data-testid="almanac-loading">
           <Spinner label={t('almanac.loading')} />
