@@ -11,7 +11,7 @@ export const DEFAULT_FOOT = 'right'
 export const DEFAULT_ROLE = 'forward'
 export const DEFAULT_POSITION = 'CFW'
 
-const ROLE_POSITION: Readonly<Record<string, string>> = {
+export const ROLE_POSITION: Readonly<Record<string, string>> = {
   goalkeeper: 'GK', defender: 'CDF', midfielder: 'CMF', forward: 'CFW',
 }
 

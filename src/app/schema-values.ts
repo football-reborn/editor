@@ -14,6 +14,24 @@ export const ATTRIBUTES: Readonly<Record<string, readonly string[]>> = Object.fr
   ATTRIBUTE_CATEGORIES.map((category) => [category, listOf('person', 'player', 'attributes', category)]),
 )
 export const COACH_CHARACTERISTICS: readonly string[] = listOf('person', 'coach', 'characteristics')
+export const COACH_SLIDERS: readonly string[] = COACH_CHARACTERISTICS.slice(0, 6)
+export const COACH_TRAITS: readonly string[] = COACH_CHARACTERISTICS.slice(6)
+export const SOURCE_TYPES: readonly string[] = listOf('person', 'sources', 0, 'type')
+
+/** The keys the schemas list for the objects the editor reads and writes, used to show unknown fields read only. */
+export const PERSON_KEYS: readonly string[] = listOf('person')
+export const NAME_KEYS: readonly string[] = listOf('person', 'name')
+export const APPEARANCE_KEYS: readonly string[] = listOf('person', 'appearance')
+export const PLAYER_KEYS: readonly string[] = listOf('person', 'player')
+export const OTHER_POSITION_KEYS: readonly string[] = listOf('person', 'player', 'otherPositions', 0)
+export const CAREER_ROW_KEYS: readonly string[] = listOf('person', 'player', 'career', 0)
+export const NATIONAL_ROW_KEYS: readonly string[] = listOf('person', 'player', 'nationalTeam', 0)
+export const HONOUR_KEYS: readonly string[] = listOf('person', 'player', 'honours', 0)
+export const AWARD_KEYS: readonly string[] = listOf('person', 'player', 'awards', 0)
+export const COACH_KEYS: readonly string[] = listOf('person', 'coach')
+export const CHARACTERISTIC_KEYS: readonly string[] = listOf('person', 'coach', 'characteristics')
+export const SPELL_KEYS: readonly string[] = listOf('person', 'coach', 'spells', 0)
+export const SOURCE_KEYS: readonly string[] = listOf('person', 'sources', 0)
 export const APPEARANCE = {
   build: listOf('person', 'appearance', 'build'),
   hairStyle: listOf('person', 'appearance', 'hairStyle'),

@@ -16,8 +16,14 @@ import { Spinner } from '../../components/Spinner.tsx'
 import { TextField } from '../../components/TextField.tsx'
 import type { Key } from '../../i18n/en.ts'
 import { t } from '../../i18n/t.ts'
+import { CareerSection } from './CareerSection.tsx'
+import { CoachSection } from './CoachSection.tsx'
+import { HonoursSection } from './HonoursSection.tsx'
 import { PersonSection } from './PersonSection.tsx'
-import { availableSection, PERSON_SECTIONS, sectionForPointer, type PersonSectionId } from './sections.ts'
+import { PlayerSection } from './PlayerSection.tsx'
+import { RatingsSection } from './RatingsSection.tsx'
+import { SourcesSection } from './SourcesSection.tsx'
+import { availableSection, PERSON_SECTIONS, sectionForPointer, sectionPresent, type PersonSectionId } from './sections.ts'
 
 const ISSUE_DELAY_MS = 500
 
@@ -105,10 +111,16 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
 
   useEffect(() => {
     if (at === undefined || !hasDoc) return undefined
-    setSection(availableSection(sectionForPointer(at)))
+    setSection(availableSection(sectionForPointer(at), doc ?? undefined))
     const timer = setTimeout(() => focusPointer(at), 0)
     return () => clearTimeout(timer)
+    // the pointer is focused once, when the record or the route opens, not on every later edit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, hasDoc])
+
+  useEffect(() => {
+    if (doc && !sectionPresent(section, doc)) setSection('person')
+  }, [doc, section])
 
   useEffect(() => {
     if (!changeIdOpen) return
@@ -117,7 +129,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
   }, [changeIdOpen, id])
 
   const openIssue = (refusal: Refusal) => {
-    setSection(availableSection(sectionForPointer(refusal.pointer)))
+    setSection(availableSection(sectionForPointer(refusal.pointer), doc ?? undefined))
     setTimeout(() => focusPointer(refusal.pointer), 0)
   }
 
@@ -235,22 +247,28 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
         </section>
       )}
 
-      <div role="tablist" className="person-tabs" aria-label={t('person.section.person')} data-testid="person-sections">
-        {PERSON_SECTIONS.map((s) => {
+      <div role="tablist" className="person-tabs" aria-label={t('person.sections')} data-testid="person-sections">
+        {PERSON_SECTIONS.filter((s) => sectionPresent(s.id, doc)).map((s) => {
           const here = s.id === section
           return (
             <button
               key={s.id} type="button" role="tab" className={`btn btn-back ${here ? 'btn-primary' : ''}`}
               aria-selected={here} aria-current={here ? 'page' : undefined} data-testid={`section-${s.id}`}
               onClick={() => setSection(s.id)}
-            >{t(s.label)}</button>
+            >{t(`person.section.${s.id}` as Key)}</button>
           )
         })}
       </div>
 
       {section === 'person' && (
-        <PersonSection doc={doc} change={change} almanacYear={almanacYear} clubs={clubs} displayName={displayName} />
+        <PersonSection key={id} doc={doc} change={change} almanacYear={almanacYear} clubs={clubs} displayName={displayName} />
       )}
+      {section === 'player' && <PlayerSection key={id} doc={doc} change={change} clubs={clubs} />}
+      {section === 'ratings' && <RatingsSection key={id} doc={doc} change={change} />}
+      {section === 'career' && <CareerSection key={id} doc={doc} change={change} clubs={clubs} almanacYear={almanacYear} />}
+      {section === 'honours' && <HonoursSection key={id} doc={doc} change={change} almanacKey={almanacKey} clubs={clubs} />}
+      {section === 'coach' && <CoachSection key={id} doc={doc} change={change} almanacKey={almanacKey} clubs={clubs} />}
+      {section === 'sources' && <SourcesSection key={id} doc={doc} change={change} />}
 
       {changeIdOpen && (
         <Sheet

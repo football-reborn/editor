@@ -74,13 +74,14 @@ function Ground({ across }: { across: boolean }) {
 export type PitchMode = 'main' | 'other'
 export interface PitchOther { position: string; level: number }
 
-const SlotButton = memo(function SlotButton({ slot, at, level, main, mode, onPick }: {
+const SlotButton = memo(function SlotButton({ slot, at, level, main, mode, onPick, pointer }: {
   slot: string
   at: [number, number]
   level: number
   main: boolean
   mode: PitchMode
   onPick?: (slot: string) => void
+  pointer?: string
 }) {
   const place = { '--x': at[0], '--y': at[1] } as CSSProperties
   const shown = mode === 'main' ? (main ? 4 : 0) : level
@@ -107,7 +108,7 @@ const SlotButton = memo(function SlotButton({ slot, at, level, main, mode, onPic
   return (
     <button
       type="button" className="pitch-slot pitch-slot-shape" style={place} data-testid={`slot-${slot}`} data-slot={slot} data-level={shown}
-      aria-label={label} aria-pressed={mode === 'main' ? main : level > 0} onClick={() => onPick(slot)}
+      data-pointer={pointer} aria-label={label} aria-pressed={mode === 'main' ? main : level > 0} onClick={() => onPick(slot)}
     >{inner}</button>
   )
 })
@@ -142,7 +143,7 @@ export function Pitch({ mode = 'main', main = null, others = [], positions, onMa
         {shownPositions.map((slot, i) => (
           <SlotButton
             key={slot} slot={slot} at={at[i]!} level={levels.get(slot) ?? 0} main={main === slot} mode={mode}
-            onPick={mode === 'main' ? (onMain ? pick : undefined) : (onOther ? pick : undefined)}
+            onPick={mode === 'main' ? (onMain ? pick : undefined) : (onOther ? pick : undefined)} pointer={pointer}
           />
         ))}
       </section>
@@ -162,11 +163,11 @@ export function Pitch({ mode = 'main', main = null, others = [], positions, onMa
               const level = levels.get(p) ?? 0
               return (
                 <SelectField
-                  key={p} label={t('pitch.other-position', { position: positionCode(p) })}
+                  key={p} label={t('pitch.other-position', { position: positionCode(p) })} pointer={pointer}
                   value={level > 0 ? String(level) : ''}
                   options={[
                     { value: '', label: t('pitch.none') },
-                    ...[1, 2, 3, 4].map((l) => ({ value: String(l), label: t('pitch.level', { level: l }) })),
+                    ...[1, 2, 3, 4].map((l) => ({ value: String(l), label: `${t('pitch.level', { level: l })} · ${roleLabel(l, null)}` })),
                   ]}
                   onChange={(value) => onOther?.(p, value === '' ? 0 : Number(value))}
                 />

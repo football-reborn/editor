@@ -23,6 +23,9 @@
   .people-list-scroll { max-height: calc(100dvh - 190px); overflow-y: auto; overscroll-behavior: contain; }
 }
 .people-list-head { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+@media (min-width: 900px) {
+  .people-list-head .filter-fold-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
 .people-search { flex: 1 1 180px; min-width: 0; }
 .people-tools { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .people-count { text-transform: none; letter-spacing: 0.02em; align-self: center; }
@@ -99,3 +102,25 @@
 .pitch-slot:focus-visible { outline: 2px solid var(--color-own); outline-offset: -2px; }
 .pitch-ground-across { display: none; }
 .pitch-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+
+/* the record's sections: on the phone the tabs scroll sideways instead of wrapping */
+@media (max-width: 899.98px) {
+  .person-tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
+  .person-tabs > .btn { flex: none; }
+}
+
+/* the ratings: one group column on the phone, two on a tablet, three on a desktop */
+.ratings-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (min-width: 700px) { .ratings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1400px) { .ratings-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.rating-group-head { display: flex; width: 100%; min-height: var(--touch-min); align-items: center; justify-content: space-between;
+  gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rating-group-head:focus-visible { background: var(--color-raised); }
+.rating-group-bulk { display: flex; flex-direction: column; gap: 8px; }
+.rating-attrs { display: flex; flex-direction: column; gap: 8px; }
+.slider-unset { grid-column: 1 / -1; }
+.check-field { display: flex; min-height: var(--touch-min); align-items: center; gap: 8px; cursor: pointer; }
+.check-box { width: 20px; height: 20px; flex: none; accent-color: var(--color-accent); }
+.json-pre { margin: 0; padding: 8px; border: 1px solid var(--color-line); background: var(--color-bg); color: var(--color-text);
+  font-family: var(--font-mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.honours-add { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--color-line); }
