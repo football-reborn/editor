@@ -58,14 +58,16 @@ function CareerRow({ row, index, clubs, set, replace }: {
           pointer={`${base}/club`} onChange={(value) => set('club', value)}
         />
       )}
-      <NumberField
-        label={t('person.career.apps')} value={int(row.apps) ?? undefined} pointer={`${base}/apps`}
-        onChange={(value) => set('apps', value)}
-      />
-      <NumberField
-        label={t('person.career.goals')} value={int(row.goals) ?? undefined} pointer={`${base}/goals`}
-        onChange={(value) => set('goals', value)}
-      />
+      <div className="fields-pair">
+        <NumberField
+          label={t('person.career.apps')} value={int(row.apps) ?? undefined} pointer={`${base}/apps`}
+          onChange={(value) => set('apps', value)}
+        />
+        <NumberField
+          label={t('person.career.goals')} value={int(row.goals) ?? undefined} pointer={`${base}/goals`}
+          onChange={(value) => set('goals', value)}
+        />
+      </div>
       <NumberField
         label={t('person.career.conceded')} value={int(row.conceded) ?? undefined} pointer={`${base}/conceded`}
         onChange={(value) => set('conceded', value)}
@@ -126,22 +128,26 @@ function NationalRow({ row, index, set, replace }: {
         label={t('person.career.squad')} value={text(row.squad) ?? ''} pointer={`${base}/squad`}
         onChange={(value) => set('squad', value === '' ? undefined : value)}
       />
-      <NumberField
-        label={t('person.career.from')} value={int(row.from) ?? undefined} pointer={`${base}/from`}
-        onChange={(value) => set('from', value)}
-      />
-      <NumberField
-        label={t('person.career.to')} value={int(row.to) ?? undefined} pointer={`${base}/to`}
-        onChange={(value) => set('to', value)}
-      />
-      <NumberField
-        label={t('person.career.caps')} value={int(row.caps) ?? undefined} pointer={`${base}/caps`}
-        onChange={(value) => set('caps', value)}
-      />
-      <NumberField
-        label={t('person.career.goals')} value={int(row.goals) ?? undefined} pointer={`${base}/goals`}
-        onChange={(value) => set('goals', value)}
-      />
+      <div className="fields-pair">
+        <NumberField
+          label={t('person.career.from')} value={int(row.from) ?? undefined} pointer={`${base}/from`}
+          onChange={(value) => set('from', value)}
+        />
+        <NumberField
+          label={t('person.career.to')} value={int(row.to) ?? undefined} pointer={`${base}/to`}
+          onChange={(value) => set('to', value)}
+        />
+      </div>
+      <div className="fields-pair">
+        <NumberField
+          label={t('person.career.caps')} value={int(row.caps) ?? undefined} pointer={`${base}/caps`}
+          onChange={(value) => set('caps', value)}
+        />
+        <NumberField
+          label={t('person.career.goals')} value={int(row.goals) ?? undefined} pointer={`${base}/goals`}
+          onChange={(value) => set('goals', value)}
+        />
+      </div>
       <NumberField
         label={t('person.career.conceded')} value={int(row.conceded) ?? undefined} pointer={`${base}/conceded`}
         onChange={(value) => set('conceded', value)}

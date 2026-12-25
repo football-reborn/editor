@@ -44,7 +44,7 @@ export function RowsEditor<T extends Record<string, unknown>>({ label, rows, onC
         <ol className="rows-editor m-0 flex list-none flex-col gap-2 p-0">
           {rows.map((row, index) => (
             <li key={index} className="panel rows-editor-item" data-testid={`row-${index}`}>
-              <div className="rows-editor-row" role="group" aria-label={t('rows.row', { n: index + 1 })}>
+              <div className="rows-editor-row fields-grid" role="group" aria-label={t('rows.row', { n: index + 1 })}>
                 {renderRow(
                   row,
                   (key, value) => setInRow(index, key, value),

@@ -27,6 +27,7 @@ interface HonoursRowProps {
 function HonoursRow({ row, index, base, clubs, teamDoc, loadTeam, addTrophy, set, replace }: HonoursRowProps) {
   const [competition, setCompetition] = useState('')
   const [season, setSeason] = useState('')
+  const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const team = text(row.team) ?? ''
@@ -70,6 +71,7 @@ function HonoursRow({ row, index, base, clubs, teamDoc, loadTeam, addTrophy, set
       replace({ ...row, team, competition: competition.trim(), season: season.trim() })
       setCompetition('')
       setSeason('')
+      setAdding(false)
     } catch {
       setError(t('person.honours.add-failed'))
     } finally {
@@ -89,22 +91,35 @@ function HonoursRow({ row, index, base, clubs, teamDoc, loadTeam, addTrophy, set
         label={t('person.honours.trophy')} value={selected >= 0 ? String(selected) : ''} pointer={`${base}/competition`}
         options={options} onChange={chooseTrophy}
       />
-      <div className="honours-add">
-        <TextField
-          label={t('person.honours.competition')} value={competition} pointer={`${base}/competition`}
-          onChange={setCompetition}
-        />
-        <TextField
-          label={t('person.honours.season')} value={season} pointer={`${base}/season`}
-          onChange={setSeason}
-        />
+      <div className="flex items-end">
         <button
-          type="button" className="btn btn-back" data-pointer={`${base}/team`} data-testid={`btn-add-trophy-${index}`}
-          disabled={busy || team === '' || competition.trim() === '' || season.trim() === ''}
-          onClick={() => { void add() }}
-        >{t('person.honours.add-trophy')}</button>
-        {error && <p role="alert" className="t-note m-0 text-danger">{error}</p>}
+          type="button" className="btn-text" data-testid={`btn-new-trophy-${index}`}
+          aria-expanded={adding} aria-controls={adding ? `honours-add-${index}` : undefined}
+          onClick={() => setAdding(!adding)}
+        >{t('person.honours.new-trophy')}</button>
       </div>
+      {adding && (
+        <div id={`honours-add-${index}`} className="honours-add fields-span">
+          <div className="fields-grid">
+            <TextField
+              label={t('person.honours.competition')} value={competition} pointer={`${base}/competition`}
+              onChange={setCompetition}
+            />
+            <TextField
+              label={t('person.honours.season')} value={season} pointer={`${base}/season`}
+              onChange={setSeason}
+            />
+          </div>
+          <div>
+            <button
+              type="button" className="btn btn-back" data-pointer={`${base}/team`} data-testid={`btn-add-trophy-${index}`}
+              disabled={busy || team === '' || competition.trim() === '' || season.trim() === ''}
+              onClick={() => { void add() }}
+            >{t('person.honours.add-trophy')}</button>
+          </div>
+          {error && <p role="alert" className="t-note m-0 text-danger">{error}</p>}
+        </div>
+      )}
     </>
   )
 }

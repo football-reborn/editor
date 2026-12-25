@@ -13,6 +13,7 @@ import type { Refusal } from '../../core/format.ts'
 import type { Doc } from '../../core/types.ts'
 import { int, text } from '../../core/values.ts'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
+import { Icon } from '../../components/Icon.tsx'
 import { RefList, type RefPerson } from '../../components/RefList.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
 import { Spinner } from '../../components/Spinner.tsx'
@@ -189,7 +190,11 @@ export function ClubRecord({ almanacKey, id, at, wide, onBack }: {
   if (missing) {
     return (
       <div className="flex flex-col gap-3">
-        {!wide && <button type="button" className="btn btn-back self-start" data-testid="btn-back-clubs" onClick={onBack}>{t('clubs.back')}</button>}
+        {!wide && (
+          <button type="button" className="btn btn-back self-start" data-testid="btn-back-clubs" onClick={onBack}>
+            <Icon name="back" />{t('clubs.back')}
+          </button>
+        )}
         <p role="alert" className="panel panel-need m-0 text-danger" data-testid="club-missing">{t('club.missing')}</p>
       </div>
     )
@@ -209,7 +214,11 @@ export function ClubRecord({ almanacKey, id, at, wide, onBack }: {
 
   return (
     <div className="flex flex-col gap-4" data-testid="club-record" data-id={id}>
-      {!wide && <button type="button" className="btn btn-back self-start" data-testid="btn-back-clubs" onClick={onBack}>{t('clubs.back')}</button>}
+      {!wide && (
+        <button type="button" className="btn btn-back self-start" data-testid="btn-back-clubs" onClick={onBack}>
+          <Icon name="back" />{t('clubs.back')}
+        </button>
+      )}
       <section className="person-head panel" data-testid="club-head" data-club-head="" tabIndex={-1} aria-labelledby="club-head-name">
         <div className="person-head-text">
           <h2 id="club-head-name" className="person-head-name" data-testid="club-name">{displayName}</h2>
@@ -223,7 +232,7 @@ export function ClubRecord({ almanacKey, id, at, wide, onBack }: {
           <button type="button" className="btn" data-testid="btn-club-delete" onClick={openDelete}>
             {t('person.delete')}
           </button>
-          <button type="button" className="btn btn-primary" data-testid="btn-club-change-id" onClick={() => setChangeIdOpen(true)}>
+          <button type="button" className="btn" data-testid="btn-club-change-id" onClick={() => setChangeIdOpen(true)}>
             {t('person.change-id')}
           </button>
         </div>

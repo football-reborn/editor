@@ -90,7 +90,7 @@ export function ClubSection({ doc, change, id, areas, almanacYear }: {
             onChange={(value) => change(['area'], value === '' ? undefined : value)}
           />
         )}
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 fields-span">
           <button
             type="button" role="switch" aria-checked={playable} className="btn chip self-start"
             data-pointer="/playable" data-testid="switch-club-playable"
@@ -108,14 +108,16 @@ export function ClubSection({ doc, change, id, areas, almanacYear }: {
               label={t('club.former.name')} value={text(row.name) ?? ''} pointer={`/formerNames/${index}/name`}
               onChange={(value) => set('name', value === '' ? undefined : value)}
             />
-            <NumberField
-              label={t('club.former.from')} value={int(row.from) ?? undefined} pointer={`/formerNames/${index}/from`}
-              onChange={(value) => set('from', value)}
-            />
-            <NumberField
-              label={t('club.former.to')} value={int(row.to) ?? undefined} pointer={`/formerNames/${index}/to`}
-              onChange={(value) => set('to', value)}
-            />
+            <div className="fields-pair">
+              <NumberField
+                label={t('club.former.from')} value={int(row.from) ?? undefined} pointer={`/formerNames/${index}/from`}
+                onChange={(value) => set('from', value)}
+              />
+              <NumberField
+                label={t('club.former.to')} value={int(row.to) ?? undefined} pointer={`/formerNames/${index}/to`}
+                onChange={(value) => set('to', value)}
+              />
+            </div>
           </>
         )}
       />
@@ -124,7 +126,7 @@ export function ClubSection({ doc, change, id, areas, almanacYear }: {
         <ColourField label={t('club.secondary')} value={secondary} pointer="/colours/secondary" onChange={(value) => setColour('secondary', value)} />
       </Panel>
       <Panel title={t('club.panel.crest')} id="club-crest">
-        <div className="crest-preview" role="img" aria-label={t('club.crest.preview')} data-testid="crest-preview">
+        <div className="crest-preview fields-span" role="img" aria-label={t('club.crest.preview')} data-testid="crest-preview">
           <Crest club={crestClubOf(crest)} height={96} />
         </div>
         <SelectField
@@ -135,7 +137,7 @@ export function ClubSection({ doc, change, id, areas, almanacYear }: {
           ]}
           onChange={(value) => setCrest('partition', value)}
         />
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 fields-span">
           <span className="t-label text-muted">{t('club.crest.charges')}</span>
           <div className="crest-grid" role="group" aria-label={t('club.crest.charge')} data-testid="crest-charges">
             <button

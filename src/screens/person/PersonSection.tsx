@@ -96,7 +96,7 @@ export function PersonSection({ doc, change, almanacYear, clubs, displayName }: 
           onChange={(value) => change(['died'], value === '' ? undefined : value)}
         />
       </Panel>
-      <Panel title={t('person.panel.nationality')} id="person-nationality">
+      <Panel id="person-nationality">
         <CountryField
           label={t('person.nationality')} value={text(doc.nationality) ?? ''} pointer="/nationality"
           onChange={(code) => change(['nationality'], code === '' ? undefined : code)}
@@ -104,7 +104,7 @@ export function PersonSection({ doc, change, almanacYear, clubs, displayName }: 
       </Panel>
       <Panel title={t('person.panel.other-nationalities')} id="person-other-nationalities">
         {nationalities.length > 0 && (
-          <ul className="chips m-0 list-none p-0" data-testid="other-nationalities">
+          <ul className="chips m-0 list-none p-0 fields-span" data-testid="other-nationalities">
             {nationalities.map((code, index) => (
               <li key={code} className="person-chip tag tag-quiet flex items-center gap-2">
                 <span>{countryName(code)} <span className="t-data text-muted">{code}</span></span>
@@ -123,7 +123,7 @@ export function PersonSection({ doc, change, almanacYear, clubs, displayName }: 
         />
       </Panel>
       <Panel title={t('person.panel.profiles')} id="person-profiles">
-        <div className="chips" role="group" aria-labelledby="person-profiles-h">
+        <div className="chips fields-span" role="group" aria-labelledby="person-profiles-h">
           {PROFILES.map((kind) => {
             const on = isDoc(doc[kind])
             return (

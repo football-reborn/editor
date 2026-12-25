@@ -3,6 +3,7 @@
 import { memo, type CSSProperties } from 'react'
 
 import { OTHER_POSITIONS, MAIN_POSITIONS } from '../app/schema-values.ts'
+import { otherPositionChoices } from '../app/person-edit.ts'
 import type { Key } from '../i18n/en.ts'
 import { positionCode, t } from '../i18n/t.ts'
 import { RoleShirt, SHIRT, roleLabel } from './RoleShirt.tsx'
@@ -128,6 +129,7 @@ export function Pitch({ mode = 'main', main = null, others = [], positions, onMa
   const shownPositions = positions ?? (mode === 'main' ? MAIN_POSITIONS : OTHER_POSITIONS)
   const at = slotPlaces(shownPositions)
   const levels = new Map(others.map((o) => [o.position, o.level]))
+  const choices = otherPositionChoices(shownPositions, others)
   const pick = (slot: string) => {
     if (mode === 'main') {
       onMain?.(slot)
@@ -138,6 +140,7 @@ export function Pitch({ mode = 'main', main = null, others = [], positions, onMa
   }
   return (
     <div className="flex flex-col gap-3" data-testid="pitch-wrap">
+      <p className="t-label m-0 text-muted">{label}</p>
       <section className="pitch" aria-label={label} data-testid="pitch" data-mode={mode}>
         <Ground across={false} />
         {shownPositions.map((slot, i) => (
@@ -159,20 +162,30 @@ export function Pitch({ mode = 'main', main = null, others = [], positions, onMa
               onChange={(value) => { if (value !== '' && onMain) onMain(value) }}
             />
           ) : (
-            shownPositions.filter((p) => p !== main).map((p) => {
-              const level = levels.get(p) ?? 0
-              return (
-                <SelectField
-                  key={p} label={t('pitch.other-position', { position: positionCode(p) })} pointer={pointer}
-                  value={level > 0 ? String(level) : ''}
-                  options={[
-                    { value: '', label: t('pitch.none') },
-                    ...[1, 2, 3, 4].map((l) => ({ value: String(l), label: `${t('pitch.level', { level: l })} · ${roleLabel(l, null)}` })),
-                  ]}
-                  onChange={(value) => onOther?.(p, value === '' ? 0 : Number(value))}
-                />
-              )
-            })
+            <>
+              {choices.withLevel.map((p) => {
+                const level = levels.get(p) ?? 0
+                return (
+                  <SelectField
+                    key={p} label={t('pitch.other-position', { position: positionCode(p) })} pointer={pointer}
+                    value={level > 0 ? String(level) : ''}
+                    options={[
+                      { value: '', label: t('pitch.none') },
+                      ...[1, 2, 3, 4].map((l) => ({ value: String(l), label: `${t('pitch.level', { level: l })} · ${roleLabel(l, null)}` })),
+                    ]}
+                    onChange={(value) => onOther?.(p, value === '' ? 0 : Number(value))}
+                  />
+                )
+              })}
+              <SelectField
+                label={t('pitch.add-position')} value="" pointer={pointer}
+                options={[
+                  { value: '', label: t('pitch.choose-position') },
+                  ...choices.rest.map((p) => ({ value: p, label: positionCode(p) })),
+                ]}
+                onChange={(value) => { if (value !== '') onOther?.(value, 2) }}
+              />
+            </>
           )}
         </div>
       )}

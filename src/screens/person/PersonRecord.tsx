@@ -11,6 +11,7 @@ import type { Refusal } from '../../core/format.ts'
 import type { Doc } from '../../core/types.ts'
 import { int, isDoc, text, type Path } from '../../core/values.ts'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
+import { Icon } from '../../components/Icon.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
 import { Spinner } from '../../components/Spinner.tsx'
 import { TextField } from '../../components/TextField.tsx'
@@ -35,7 +36,7 @@ const idErrorKey = (problem: IdProblem): string | null => {
   return t('person.id.taken')
 }
 
-function focusPointer(pointer: string): void {
+function focusPointer(pointer: string, tries = 2): void {
   if (pointer === '') {
     document.querySelector<HTMLElement>('[data-person-head]')?.focus()
     return
@@ -49,6 +50,10 @@ function focusPointer(pointer: string): void {
       el.scrollIntoView?.({ block: 'center' })
       return
     }
+  }
+  if (tries > 0) {
+    requestAnimationFrame(() => focusPointer(pointer, tries - 1))
+    return
   }
   document.querySelector<HTMLElement>('[data-person-head]')?.focus()
 }
@@ -68,6 +73,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
   const taken = (candidate: string): boolean => people.some((p) => p.id === candidate)
   const [issues, setIssues] = useState<Refusal[]>([])
   const [section, setSection] = useState<PersonSectionId>('person')
+  const [focusAt, setFocusAt] = useState<string | undefined>(at)
   const [almanacYear, setAlmanacYear] = useState(() => new Date().getFullYear())
   const [changeIdOpen, setChangeIdOpen] = useState(false)
   const [newId, setNewId] = useState(id)
@@ -109,6 +115,8 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
     return () => { live = false; clearTimeout(timer) }
   }, [almanacKey, id, doc])
 
+  useEffect(() => { setFocusAt(at) }, [id, at])
+
   useEffect(() => {
     if (at === undefined || !hasDoc) return undefined
     setSection(availableSection(sectionForPointer(at), doc ?? undefined))
@@ -129,6 +137,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
   }, [changeIdOpen, id])
 
   const openIssue = (refusal: Refusal) => {
+    setFocusAt(refusal.pointer)
     setSection(availableSection(sectionForPointer(refusal.pointer), doc ?? undefined))
     setTimeout(() => focusPointer(refusal.pointer), 0)
   }
@@ -188,7 +197,11 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
   if (missing) {
     return (
       <div className="flex flex-col gap-3">
-        {!wide && <button type="button" className="btn btn-back self-start" data-testid="btn-back-people" onClick={onBack}>{t('people.back')}</button>}
+        {!wide && (
+          <button type="button" className="btn btn-back self-start" data-testid="btn-back-people" onClick={onBack}>
+            <Icon name="back" />{t('people.back')}
+          </button>
+        )}
         <p role="alert" className="panel panel-need m-0 text-danger" data-testid="person-missing">{t('person.missing')}</p>
       </div>
     )
@@ -204,7 +217,11 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
 
   return (
     <div className="flex flex-col gap-4" data-testid="person-record" data-id={id}>
-      {!wide && <button type="button" className="btn btn-back self-start" data-testid="btn-back-people" onClick={onBack}>{t('people.back')}</button>}
+      {!wide && (
+        <button type="button" className="btn btn-back self-start" data-testid="btn-back-people" onClick={onBack}>
+          <Icon name="back" />{t('people.back')}
+        </button>
+      )}
       <section className="person-head panel" data-testid="person-head" data-person-head="" tabIndex={-1} aria-labelledby="person-head-name">
         <div className="person-head-text">
           <h2 id="person-head-name" className="person-head-name" data-testid="person-name">{displayName}</h2>
@@ -221,7 +238,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
           <button type="button" className="btn" data-testid="btn-person-duplicate" onClick={() => { void duplicate() }}>
             {t('person.duplicate')}
           </button>
-          <button type="button" className="btn btn-primary" data-testid="btn-person-change-id" onClick={() => setChangeIdOpen(true)}>
+          <button type="button" className="btn" data-testid="btn-person-change-id" onClick={() => setChangeIdOpen(true)}>
             {t('person.change-id')}
           </button>
         </div>
@@ -254,7 +271,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
             <button
               key={s.id} type="button" role="tab" className={`btn btn-back ${here ? 'btn-primary' : ''}`}
               aria-selected={here} aria-current={here ? 'page' : undefined} data-testid={`section-${s.id}`}
-              onClick={() => setSection(s.id)}
+              onClick={() => { setFocusAt(undefined); setSection(s.id) }}
             >{t(`person.section.${s.id}` as Key)}</button>
           )
         })}
@@ -264,7 +281,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
         <PersonSection key={id} doc={doc} change={change} almanacYear={almanacYear} clubs={clubs} displayName={displayName} />
       )}
       {section === 'player' && <PlayerSection key={id} doc={doc} change={change} clubs={clubs} />}
-      {section === 'ratings' && <RatingsSection key={id} doc={doc} change={change} />}
+      {section === 'ratings' && <RatingsSection key={id} doc={doc} change={change} at={focusAt} />}
       {section === 'career' && <CareerSection key={id} doc={doc} change={change} clubs={clubs} almanacYear={almanacYear} />}
       {section === 'honours' && <HonoursSection key={id} doc={doc} change={change} almanacKey={almanacKey} clubs={clubs} />}
       {section === 'coach' && <CoachSection key={id} doc={doc} change={change} almanacKey={almanacKey} clubs={clubs} />}

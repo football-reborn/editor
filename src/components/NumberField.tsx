@@ -46,7 +46,7 @@ export function NumberField({ label, value, onChange, id, placeholder, disabled,
     if (Number.isInteger(n)) onChange(n)
   }
   return (
-    <div className="flex flex-col gap-1">
+    <div className={`flex flex-col gap-1${error ? ' fields-span' : ''}`}>
       <label htmlFor={fieldId} className="t-label text-muted">{label}</label>
       <input
         id={fieldId} className="field t-data" type="text" inputMode="numeric" value={text} placeholder={placeholder}

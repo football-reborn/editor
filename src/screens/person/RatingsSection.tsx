@@ -1,11 +1,11 @@
 // The Ratings section of a person's record: the radar of the five visible categories and the 60 sub-attributes in six
 // collapsible groups, each with its mean, a set-all control and its own optional rating.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   categoryMeanRating, categoryRatingOf, setAllAttributes, setAttribute, setCategoryRating,
 } from '../../app/person-edit.ts'
-import { starsOfRating } from '../../app/ratings.ts'
+import { ratingCategoryOfPointer, starsOfRating } from '../../app/ratings.ts'
 import { ATTRIBUTES, ATTRIBUTE_CATEGORIES, RADAR_CATEGORIES } from '../../app/schema-values.ts'
 import type { Doc } from '../../core/types.ts'
 import { int, isDoc, text } from '../../core/values.ts'
@@ -13,15 +13,19 @@ import { CatValue } from '../../components/Stars.tsx'
 import { Radar } from '../../components/Radar.tsx'
 import { RatingField } from '../../components/RatingField.tsx'
 import { SelectField } from '../../components/SelectField.tsx'
+import { useWide } from '../../components/useWide.ts'
 import { attrLabel, catLabel, t } from '../../i18n/t.ts'
 import { Panel } from '../almanac-parts.tsx'
 
-function RatingGroup({ player, category, change }: {
+function RatingGroup({ player, category, change, wide, focus }: {
   player: Doc
   category: string
   change: (path: readonly (string | number)[], value: unknown) => void
+  wide: boolean
+  focus: boolean
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(() => wide || focus)
+  useEffect(() => { if (wide || focus) setOpen(true) }, [wide, focus])
   const [bulk, setBulk] = useState(() => categoryMeanRating(player, category))
   const attributes = isDoc(player.attributes) && isDoc(player.attributes[category]) ? player.attributes[category] as Doc : null
   const mean = categoryMeanRating(player, category)
@@ -81,10 +85,13 @@ function RatingGroup({ player, category, change }: {
   )
 }
 
-export function RatingsSection({ doc, change }: {
+export function RatingsSection({ doc, change, at }: {
   doc: Doc
   change: (path: readonly (string | number)[], value: unknown) => void
+  at?: string
 }) {
+  const wide = useWide()
+  const target = at === undefined ? null : ratingCategoryOfPointer(at, ATTRIBUTE_CATEGORIES)
   const player = isDoc(doc.player) ? doc.player : null
   if (!player) return null
   const keeper = text(player.role) === 'goalkeeper'
@@ -99,7 +106,7 @@ export function RatingsSection({ doc, change }: {
       </Panel>
       <div className="ratings-grid">
         {ATTRIBUTE_CATEGORIES.map((category) => (
-          <RatingGroup key={category} player={player} category={category} change={change} />
+          <RatingGroup key={category} player={player} category={category} change={change} wide={wide} focus={target === category} />
         ))}
       </div>
     </div>

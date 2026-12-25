@@ -21,7 +21,7 @@ export function TextField({ label, value, onChange, id, type = 'text', placehold
   const errorId = error ? `${fieldId}-error` : undefined
   const describedBy = [noteId, errorId].filter(Boolean).join(' ') || undefined
   return (
-    <div className="flex flex-col gap-1">
+    <div className={`flex flex-col gap-1${error ? ' fields-span' : ''}`}>
       <label htmlFor={fieldId} className="t-label text-muted">{label}</label>
       <input
         id={fieldId} className="field" type={type} value={value} placeholder={placeholder} maxLength={maxLength} disabled={disabled}

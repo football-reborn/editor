@@ -59,7 +59,7 @@ export function CountryField({ label, value, onChange, id, disabled, placeholder
     setTyped(false)
   }
   return (
-    <div className="flex flex-col gap-1 combobox">
+    <div className={`flex flex-col gap-1 combobox${error ? ' fields-span' : ''}`}>
       <label htmlFor={fieldId} className="t-label text-muted">{label}</label>
       <input
         ref={input} id={fieldId} className="field" type="text" role="combobox" autoComplete="off"

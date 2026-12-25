@@ -1,5 +1,18 @@
 /* The editor's own styles: the fields that need more than .field, the spinner and the toast. */
 .field-area { padding-block: 8px; resize: vertical; }
+/* the fields of a record's panels: one column on the phone, columns at least 220 px wide from 900 px; text areas, pitches,
+   rows, notes and errors span the whole width */
+.fields-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.fields-grid > .fields-span, .fields-grid > [role='alert'], .fields-grid > .t-note, .fields-grid > .json-pre,
+.fields-grid > .radar { grid-column: 1 / -1; }
+.fields-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 360px) { .fields-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) {
+  .fields-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .fields-pair { display: contents; }
+}
+.pitches-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (min-width: 900px) { .pitches-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* the spinner: a slanted bar in sodium, in hard steps; still under reduced motion */
 .spinner { display: inline-block; width: 24px; height: 24px; background: var(--color-accent); clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%); animation: spin 800ms steps(8, end) infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -23,8 +36,13 @@
   .people-list-scroll { max-height: calc(100dvh - 190px); overflow-y: auto; overscroll-behavior: contain; }
 }
 .people-list-head { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+/* the list pane's filters stay behind the Filters button at every width; from 900 px the panel opens in place in two columns */
 @media (min-width: 900px) {
-  .people-list-head .filter-fold-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .people-list-head .filter-fold-bar { display: flex; }
+  .people-list-head .filter-fold > .filter-fold-panel { display: none; margin-top: 0; }
+  .people-list-head .filter-fold[data-open='true'] > .filter-fold-panel {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px;
+  }
 }
 .people-search { flex: 1 1 180px; min-width: 0; }
 .people-tools { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
@@ -61,8 +79,7 @@
 .rating-range { flex: 1 1 0; min-width: 0; min-height: var(--touch-min); accent-color: var(--color-accent); }
 .rating-number { width: 5.5rem; flex: none; }
 .rows-editor-item { display: flex; flex-direction: column; gap: 8px; }
-.rows-editor-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-@media (min-width: 900px) { .rows-editor-row { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); align-items: end; } }
+.rows-editor-row { align-items: end; }
 .rows-editor-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .rows-editor-keys .btn { padding-inline: calc(var(--slant) + 6px); }
 .slider { display: grid; grid-template-columns: repeat(5, minmax(var(--touch-min), 1fr)); gap: 6px; }
@@ -116,7 +133,9 @@
 .rating-group-head { display: flex; width: 100%; min-height: var(--touch-min); align-items: center; justify-content: space-between;
   gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .rating-group-head:focus-visible { background: var(--color-raised); }
-.rating-group-bulk { display: flex; flex-direction: column; gap: 8px; }
+.rating-group-bulk { display: flex; align-items: flex-end; gap: 8px; }
+.rating-group-bulk > :first-child { flex: 1 1 0; min-width: 0; }
+.rating-group-bulk .btn { flex: none; }
 .rating-attrs { display: flex; flex-direction: column; gap: 8px; }
 .slider-unset { grid-column: 1 / -1; }
 .check-field { display: flex; min-height: var(--touch-min); align-items: center; gap: 8px; cursor: pointer; }
@@ -149,8 +168,7 @@
 
 /* the kit cards and the kit drawing */
 .kit-card { display: flex; flex-direction: column; gap: 8px; }
-.kit-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: end; }
-@media (min-width: 900px) { .kit-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
+.kit-grid { gap: 8px; align-items: end; }
 .kit-drawing { display: flex; justify-content: center; }
 .pm-shirt { display: block; width: 200px; max-width: 100%; min-width: 0; position: relative; }
 .pm-shirt svg { display: block; width: 100%; height: auto; }

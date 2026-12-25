@@ -181,7 +181,7 @@ function AreaRowEditor({ area, index, otherIds, resetSignal, onCommit, onRemove 
           commit()
         }}
       >
-        <div className="rows-editor-row" role="group" aria-label={t('rows.row', { n: index + 1 })}>
+        <div className="rows-editor-row fields-grid" role="group" aria-label={t('rows.row', { n: index + 1 })}>
           <TextField label={t('manifest.area.name')} value={name} onChange={setName} pointer={`/areas/${index}/name`} />
           <TextField
             label={t('manifest.area.id')} value={shownId} pointer={`/areas/${index}/id`}
@@ -215,7 +215,7 @@ function BuildExtensionRowEditor({ row, index, onChange, onRemove }: {
   }
   return (
     <li className="panel rows-editor-item" data-testid={`build-extension-row-${index}`}>
-      <div className="rows-editor-row" role="group" aria-label={t('rows.row', { n: index + 1 })}>
+      <div className="rows-editor-row fields-grid" role="group" aria-label={t('rows.row', { n: index + 1 })}>
         <TextField label={t('manifest.extension-key')} value={row.key} onChange={(value) => onChange({ ...row, key: value })} />
         <div className="flex items-end gap-2">
           <div className="min-w-0 flex-1">
@@ -455,7 +455,7 @@ export function Manifest() {
         <Panel title={t('manifest.panel.build-extensions')} id="manifest-build-extensions">
           <p className="t-note m-0 text-muted">{t('manifest.build-extensions-hint')}</p>
           {buildRows.length > 0 && (
-            <ol className="rows-editor m-0 flex list-none flex-col gap-2 p-0" data-testid="build-extension-rows">
+            <ol className="rows-editor fields-span m-0 flex list-none flex-col gap-2 p-0" data-testid="build-extension-rows">
               {buildRows.map((row, index) => (
                 <BuildExtensionRowEditor
                   key={index} row={row} index={index}
@@ -475,7 +475,7 @@ export function Manifest() {
         <Panel title={t('manifest.panel.areas')} id="manifest-areas">
           <p className="t-note m-0 text-muted">{t('manifest.areas-hint')}</p>
           {areas.length > 0 && (
-            <ol className="rows-editor m-0 flex list-none flex-col gap-2 p-0" data-testid="area-rows">
+            <ol className="rows-editor fields-span m-0 flex list-none flex-col gap-2 p-0" data-testid="area-rows">
               {areas.map((area, index) => (
                 <AreaRowEditor
                   key={index} area={area} index={index} otherIds={areaIds.filter((_, i) => i !== index)}
@@ -493,7 +493,7 @@ export function Manifest() {
           </div>
           {areaError && <p role="alert" className="t-note m-0 text-danger" data-testid="area-error">{areaError}</p>}
           {areas.length > 0 && mainMissing.length > 0 && (
-            <div className="flex flex-col gap-2" data-testid="areas-missing">
+            <div className="flex flex-col gap-2 fields-span" data-testid="areas-missing">
               <p className="t-data m-0" data-testid="areas-missing-count">
                 {t(`manifest.areas-missing.${mainMissing.length === 1 ? 'one' : 'other'}` as Key, {
                   n: formatCount(mainMissing.length), count: mainMissing.length,

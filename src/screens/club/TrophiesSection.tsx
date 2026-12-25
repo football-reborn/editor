@@ -51,7 +51,7 @@ function TrophyRow({ row, index, competitions, resetSignal, onCommit, onRemove }
           commit()
         }}
       >
-        <div className="rows-editor-row" role="group" aria-label={t('rows.row', { n: index + 1 })}>
+        <div className="rows-editor-row fields-grid" role="group" aria-label={t('rows.row', { n: index + 1 })}>
           <TextField
             label={t('trophies.competition')} value={competition} onChange={setCompetition}
             pointer={`/trophies/${index}/competition`} list={listId}
@@ -205,7 +205,7 @@ export function TrophiesSection({ almanacKey, team, doc, change }: {
     <Panel title={t('trophies.panel')} id="club-trophies">
       {rows.length === 0 && <p className="t-note m-0 text-muted">{t('trophies.empty')}</p>}
       {rows.length > 0 && (
-        <ol className="rows-editor m-0 flex list-none flex-col gap-2 p-0" data-testid="trophy-rows" data-count={rows.length}>
+        <ol className="rows-editor fields-span m-0 flex list-none flex-col gap-2 p-0" data-testid="trophy-rows" data-count={rows.length}>
           {visible.map((row, i) => (
             <TrophyRow
               key={start + i} row={row} index={start + i} competitions={competitions} resetSignal={resetSignal}
@@ -216,7 +216,7 @@ export function TrophiesSection({ almanacKey, team, doc, change }: {
         </ol>
       )}
       {rows.length > PAGE_SIZE && (
-        <div className="trophy-page">
+        <div className="trophy-page fields-span">
           <button
             type="button" className="btn btn-back" data-testid="btn-trophies-prev"
             disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}
@@ -230,7 +230,7 @@ export function TrophiesSection({ almanacKey, team, doc, change }: {
           >{t('trophies.next')}</button>
         </div>
       )}
-      <div>
+      <div className="fields-span">
         <button type="button" className="btn" data-testid="btn-add-trophy" onClick={addRow}>{t('trophies.add')}</button>
       </div>
       {error && <p role="alert" className="t-note m-0 text-danger" data-testid="trophies-error">{error}</p>}

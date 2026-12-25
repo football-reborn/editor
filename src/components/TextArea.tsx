@@ -20,7 +20,7 @@ export function TextArea({ label, value, onChange, id, rows = 4, placeholder, ma
   const errorId = error ? `${fieldId}-error` : undefined
   const describedBy = [noteId, errorId].filter(Boolean).join(' ') || undefined
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1 fields-span">
       <label htmlFor={fieldId} className="t-label text-muted">{label}</label>
       <textarea
         id={fieldId} className="field field-area" rows={rows} value={value} placeholder={placeholder} maxLength={maxLength}

@@ -41,15 +41,17 @@ export function PlayerSection({ doc, change, clubs }: {
           options={ROLES.map((r) => ({ value: r, label: t(`role.${r}` as Key) }))}
           onChange={(value) => change(['player'], changePlayerRole(player, value))}
         />
-        <Pitch
-          mode="main" positions={mainPositions} main={mainPosition || null} label={t('new-person.position')}
-          pointer="/player/mainPosition" onMain={setMain}
-        />
-        <Pitch
-          mode="other" positions={othersFor(mainPosition)} main={mainPosition || null} others={others}
-          label={t('person.other-positions')} pointer="/player/otherPositions"
-          onOther={(position, level) => change(['player'], setOtherPosition(player, position, level))}
-        />
+        <div className="pitches-grid fields-span">
+          <Pitch
+            mode="main" positions={mainPositions} main={mainPosition || null} label={t('new-person.position')}
+            pointer="/player/mainPosition" onMain={setMain}
+          />
+          <Pitch
+            mode="other" positions={othersFor(mainPosition)} main={mainPosition || null} others={others}
+            label={t('person.other-positions')} pointer="/player/otherPositions"
+            onOther={(position, level) => change(['player'], setOtherPosition(player, position, level))}
+          />
+        </div>
         <SelectField
           label={t('person.foot')} value={text(player.foot) ?? ''} pointer="/player/foot"
           options={FEET.map((f) => ({ value: f, label: t(`foot.${f}` as Key) }))}

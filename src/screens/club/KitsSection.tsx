@@ -102,7 +102,7 @@ export function KitsSection({ doc, change, clubName }: {
             home={which === 'home'}
           />
         </div>
-        <div className="kit-grid">
+        <div className="kit-grid fields-grid">
           <ColourField
             label={t('club.kits.shirt')} value={text(kit.shirt) ?? ''} pointer={`${pointer}/shirt`}
             onChange={(value) => setKitField(eraIndex, which, 'shirt', value)}
@@ -153,15 +153,17 @@ export function KitsSection({ doc, change, clubName }: {
               onClick={() => removeEra(index)}
             >{t('club.kits.remove-era')}</button>
           </div>
-          <div className="kit-grid">
-            <NumberField
-              label={t('club.kits.from')} value={int(era.from) ?? undefined} pointer={`/kits/${index}/from`}
-              onChange={(value) => change(['kits', index, 'from'], value)}
-            />
-            <NumberField
-              label={t('club.kits.to')} value={int(era.to) ?? undefined} pointer={`/kits/${index}/to`}
-              onChange={(value) => change(['kits', index, 'to'], value)}
-            />
+          <div className="kit-grid fields-grid">
+            <div className="fields-pair">
+              <NumberField
+                label={t('club.kits.from')} value={int(era.from) ?? undefined} pointer={`/kits/${index}/from`}
+                onChange={(value) => change(['kits', index, 'from'], value)}
+              />
+              <NumberField
+                label={t('club.kits.to')} value={int(era.to) ?? undefined} pointer={`/kits/${index}/to`}
+                onChange={(value) => change(['kits', index, 'to'], value)}
+              />
+            </div>
           </div>
           {KIT_WHICH.map((which) => {
             const kit = isDoc(era[which]) ? era[which] as Doc : null

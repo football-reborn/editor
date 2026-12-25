@@ -127,6 +127,18 @@ export function otherPositionsOf(player: Doc): { position: string; level: number
   return out
 }
 
+/** The other positions that hold a level and the rest still to add, in the order of `available`. */
+export function otherPositionChoices(available: readonly string[], others: readonly { position: string; level: number }[]): {
+  withLevel: string[]
+  rest: string[]
+} {
+  const levels = new Set(others.filter((row) => row.level >= 1 && row.level <= 4).map((row) => row.position))
+  return {
+    withLevel: available.filter((position) => levels.has(position)),
+    rest: available.filter((position) => !levels.has(position)),
+  }
+}
+
 /** Sets the level of another position in its own row, a new one at the end; 0 removes the row, and an empty list leaves its key. */
 export function setOtherPosition(player: Doc, position: string, level: number): Doc {
   if (position === (text(player.mainPosition) ?? '')) return player

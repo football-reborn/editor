@@ -9,3 +9,11 @@ export function starsOfRating(rating: number): number {
 
 /** A rating clamped to 0–255. */
 export const clampRating = (n: number): number => Math.max(0, Math.min(255, Math.round(n)))
+
+/** The rating group a JSON Pointer names, when it points into a player's attributes or categories. */
+export function ratingCategoryOfPointer(pointer: string, categories: readonly string[]): string | null {
+  const parts = pointer.split('/').filter((part) => part !== '')
+  if (parts[0] !== 'player' || (parts[1] !== 'attributes' && parts[1] !== 'categories')) return null
+  const category = parts[2]
+  return category !== undefined && categories.includes(category) ? category : null
+}

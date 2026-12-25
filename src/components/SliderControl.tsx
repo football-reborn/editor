@@ -26,7 +26,7 @@ export function SliderControl({ id, value, onChange, levels = LEVELS, label, low
   const highText = high ?? t(`tactics.high.${id}` as Key)
   const ariaFor = (level: number): string => (stepLabel ? stepLabel(level) : t('tactics.slider-step', { slider: name, level }))
   return (
-    <div className="flex flex-col gap-1" data-testid={`slider-${id}`} data-value={value ?? ''}>
+    <div className="flex flex-col gap-1 fields-span" data-testid={`slider-${id}`} data-value={value ?? ''}>
       <span className="t-label text-muted" id={`slider-${id}-name`}>{name}</span>
       <div className="slider" role="group" aria-labelledby={`slider-${id}-name`}>
         {allowUnset && (

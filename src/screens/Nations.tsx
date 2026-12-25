@@ -10,6 +10,7 @@ import type { NationHead } from '../core/types.ts'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { CountryField } from '../components/CountryField.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
+import { Icon } from '../components/Icon.tsx'
 import { RefList, type RefPerson } from '../components/RefList.tsx'
 import { Sheet } from '../components/Sheet.tsx'
 import { Spinner } from '../components/Spinner.tsx'
@@ -181,7 +182,11 @@ function NationRecord({ almanacKey, id, at, wide, onBack }: {
   if (missing) {
     return (
       <div className="flex flex-col gap-3">
-        {!wide && <button type="button" className="btn btn-back self-start" data-testid="btn-back-nations" onClick={onBack}>{t('nations.back')}</button>}
+        {!wide && (
+          <button type="button" className="btn btn-back self-start" data-testid="btn-back-nations" onClick={onBack}>
+            <Icon name="back" />{t('nations.back')}
+          </button>
+        )}
         <p role="alert" className="panel panel-need m-0 text-danger" data-testid="nation-missing">{t('nations.missing')}</p>
       </div>
     )
@@ -201,7 +206,11 @@ function NationRecord({ almanacKey, id, at, wide, onBack }: {
 
   return (
     <div className="flex flex-col gap-4" data-testid="nation-record" data-id={id}>
-      {!wide && <button type="button" className="btn btn-back self-start" data-testid="btn-back-nations" onClick={onBack}>{t('nations.back')}</button>}
+      {!wide && (
+        <button type="button" className="btn btn-back self-start" data-testid="btn-back-nations" onClick={onBack}>
+          <Icon name="back" />{t('nations.back')}
+        </button>
+      )}
       <section className="person-head panel" data-testid="nation-head" data-nation-head="" tabIndex={-1} aria-labelledby="nation-head-name">
         <div className="person-head-text">
           <h2 id="nation-head-name" className="person-head-name" data-testid="nation-name">{displayName}</h2>

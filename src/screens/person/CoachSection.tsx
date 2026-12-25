@@ -77,14 +77,16 @@ function SpellRow({ row, index, clubs, set, replace }: {
           onChange={(value) => set('team', value)}
         />
       )}
-      <NumberField
-        label={t('person.coach.from')} value={int(row.from) ?? undefined} pointer={`${base}/from`}
-        onChange={(value) => set('from', value)}
-      />
-      <NumberField
-        label={t('person.coach.to')} value={int(row.to) ?? undefined} pointer={`${base}/to`}
-        onChange={(value) => set('to', value)}
-      />
+      <div className="fields-pair">
+        <NumberField
+          label={t('person.coach.from')} value={int(row.from) ?? undefined} pointer={`${base}/from`}
+          onChange={(value) => set('from', value)}
+        />
+        <NumberField
+          label={t('person.coach.to')} value={int(row.to) ?? undefined} pointer={`${base}/to`}
+          onChange={(value) => set('to', value)}
+        />
+      </div>
       <CheckField
         label={t('person.coach.caretaker')} checked={row.caretaker === true} pointer={`${base}/caretaker`}
         onChange={(checked) => set('caretaker', checked ? true : undefined)}
@@ -145,7 +147,7 @@ export function CoachSection({ doc, change, almanacKey, clubs }: {
       </Panel>
       <Panel title={t('person.panel.formations')} id="coach-formations">
         {others.length > 0 && (
-          <ul className="chips m-0 list-none p-0" data-testid="coach-other-formations">
+          <ul className="chips fields-span m-0 list-none p-0" data-testid="coach-other-formations">
             {others.map((value, index) => (
               <li key={value} className="person-chip tag tag-quiet flex items-center gap-2">
                 <span>{t(`formation.${value}` as Key)}</span>
