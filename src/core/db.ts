@@ -42,6 +42,9 @@ export interface Store {
   markExported(key: string, revision: number): Promise<void>
 }
 
+/** The reading side of a store, closed when the reader is done. */
+export type ReadStore = Pick<Store, 'list' | 'info' | 'content'> & { close(): void }
+
 function mapError(err: unknown): StoreError {
   if (err instanceof StoreError) return err
   const name = typeof err === 'object' && err !== null && 'name' in err ? String((err as { name: unknown }).name) : ''
@@ -158,7 +161,63 @@ export async function openStore(
     request.onerror = () => reject(mapError(request.error))
   })
   db.onversionchange = () => db.close()
+  return storeOf(db, keyRange)
+}
 
+/** Opens the database only when it already exists; absent or incomplete databases give null and nothing is created. */
+export async function openExisting(
+  factory: IDBFactory = indexedDB,
+  name = 'almanac-editor',
+  keyRange: typeof IDBKeyRange = globalThis.IDBKeyRange,
+): Promise<ReadStore | null> {
+  const db = await new Promise<IDBDatabase | null>((resolve, reject) => {
+    let request: IDBOpenDBRequest
+    try {
+      request = factory.open(name)
+    } catch (err) {
+      reject(mapError(err))
+      return
+    }
+    let missing = false
+    request.onupgradeneeded = () => {
+      missing = true
+      try {
+        request.transaction?.abort()
+      } catch {
+        // The upgrade transaction already ended.
+      }
+    }
+    request.onsuccess = () => {
+      if (missing) {
+        request.result.close()
+        resolve(null)
+      } else {
+        resolve(request.result)
+      }
+    }
+    request.onerror = () => {
+      if (missing) resolve(null)
+      else reject(mapError(request.error))
+    }
+  })
+  if (!db) return null
+  const names = db.objectStoreNames
+  if (!names.contains('almanacs') || !names.contains('files') || !names.contains('extras')) {
+    db.close()
+    return null
+  }
+  db.onversionchange = () => db.close()
+  const store = storeOf(db, keyRange)
+  return {
+    list: () => store.list(),
+    info: (key) => store.info(key),
+    content: (key) => store.content(key),
+    close: () => db.close(),
+  }
+}
+
+/** The full store over an already opened database. */
+function storeOf(db: IDBDatabase, keyRange: typeof IDBKeyRange): Store {
   return {
     list: () => withTx(db, ['almanacs'], 'readonly', async (tx) => {
       const all = (await req(tx.objectStore('almanacs').getAll())) as AlmanacInfo[]

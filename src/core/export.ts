@@ -10,6 +10,7 @@ import {
   sizeReport,
   validateFiles,
   versionFor,
+  versionOf,
   type AlmanacFiles,
   type Note,
   type Refusal,
@@ -45,6 +46,17 @@ export function checkContent(content: AlmanacContent): ContentCheck {
   const sizes = sizeReport(files)
   const { refusals, notes } = validateFiles(files, { build: false })
   return { refusals, notes, sizes, version: versionFor(files) }
+}
+
+/** The content with its manifest's formatVersion raised to a later minor when its fields need it; the same object otherwise. */
+export function raised(content: AlmanacContent): AlmanacContent {
+  const version = versionFor(toFiles(content))
+  const declared = versionOf(content.manifest)
+  const wantedVersion = versionOf({ formatVersion: version })
+  if (declared && wantedVersion && declared.major === wantedVersion.major && wantedVersion.minor > declared.minor) {
+    return { ...content, manifest: { ...content.manifest, formatVersion: version } }
+  }
+  return content
 }
 
 /** The repository zip: canonical almanac files, the built file when asked, and the extras, under one top folder. */

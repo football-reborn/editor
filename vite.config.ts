@@ -112,5 +112,5 @@ export default defineConfig({
   preview: { host, port, strictPort: true, allowedHosts: [host] },
   worker: { format: 'es' },
   // no file is written into the page as data:, which the policy refuses for fonts
-  build: { assetsInlineLimit: 0, rollupOptions: { input: { main: 'index.html' } } },
+  build: { assetsInlineLimit: 0, rollupOptions: { input: { main: 'index.html', shelf: 'shelf.html' } } },
 })

@@ -1,7 +1,6 @@
 // The worker: imports, checks and exports run one at a time, reading with src/core and storing almanacs in IndexedDB.
 import { openStore, type Store } from '../core/db.ts'
-import { buildBytes, checkContent, repositoryZip, toFiles, zipName } from '../core/export.ts'
-import { versionFor, versionOf } from '../core/format.ts'
+import { buildBytes, checkContent, raised, repositoryZip, zipName } from '../core/export.ts'
 import { createGitHub } from '../core/github.ts'
 import { LIMITS, ReadError, readBuild, readRepository, safePath, unzip, wanted, withoutRoot } from '../core/read.ts'
 import type { AlmanacContent, Skipped } from '../core/types.ts'
@@ -113,14 +112,11 @@ async function readContent(key: string, progress: (p: Progress) => void): Promis
   const content = await almanacStore.content(key)
   const total = 1 + content.people.size + content.clubs.size + content.nations.size
   progress({ stage: 'reading', done: total, total })
-  const version = versionFor(toFiles(content))
-  const declared = versionOf(content.manifest)
-  const wantedVersion = versionOf({ formatVersion: version })
-  if (declared && wantedVersion && declared.major === wantedVersion.major && wantedVersion.minor > declared.minor) {
+  const next = raised(content)
+  if (next !== content) {
     progress({ stage: 'writing', done: 0, total: 1 })
-    const next = { ...content.manifest, formatVersion: version }
-    await almanacStore.putManifest(key, next)
-    content.manifest = next
+    await almanacStore.putManifest(key, next.manifest)
+    content.manifest = next.manifest
     revision += 1
     progress({ stage: 'writing', done: 1, total: 1 })
   }

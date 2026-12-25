@@ -36,6 +36,8 @@ These folders and files come from Football Reborn; keep the names, so they can b
 Almanacs live in IndexedDB and are never uploaded. Play it hands the built file to the game's page in the same browser. The only network requests are the optional GitHub search and download to `api.github.com` and `raw.githubusercontent.com`.
 Opened files are untrusted: no script from a file runs, malformed values never crash a page, and the build runs under a strict Content-Security-Policy.
 
+`/shelf.html` is a second page with no interface that the game at `https://play.footballreborn.com` frames to list the almanacs this browser keeps and to ask for one of them, built. Only `https://play.footballreborn.com` may frame it, and it only reads IndexedDB, never writes. The messages between the page and the game are at the top of `src/shelf/shelf.ts`.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE). Third-party material is listed in [THIRD_PARTY.md](THIRD_PARTY.md).

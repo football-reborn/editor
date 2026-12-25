@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 
-import { openStore, StoreError } from '../src/core/db.ts'
+import { openExisting, openStore, StoreError } from '../src/core/db.ts'
 import type { AlmanacContent, Doc } from '../src/core/types.ts'
 
 function content(): AlmanacContent {
@@ -214,6 +214,45 @@ test('remove deletes everything and later changes reject gone', async () => {
   await assert.rejects(store.putMany(info.key, []), gone)
   await assert.rejects(store.renameDoc(info.key, 'clubs', 'a', 'b'), gone)
   await assert.rejects(store.content(info.key), gone)
+})
+
+test('openExisting gives null and creates nothing when the database is absent', async () => {
+  const factory = new IDBFactory()
+  const read = await openExisting(factory, 'absent-' + Math.random(), IDBKeyRange)
+  assert.equal(read, null)
+  assert.deepEqual(await factory.databases(), [])
+})
+
+test('openExisting gives null when a store is missing', async () => {
+  const factory = new IDBFactory()
+  const name = 'incomplete-' + Math.random()
+  await new Promise<void>((resolve, reject) => {
+    const request = factory.open(name, 1)
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('other')
+    }
+    request.onsuccess = () => {
+      request.result.close()
+      resolve()
+    }
+    request.onerror = () => reject(request.error)
+  })
+  const read = await openExisting(factory, name, IDBKeyRange)
+  assert.equal(read, null)
+  assert.equal((await factory.databases()).length, 1)
+})
+
+test('openExisting reads an existing database and lists like openStore', async () => {
+  const factory = new IDBFactory()
+  const name = 'existing-' + Math.random()
+  const store = await openStore(factory, name, IDBKeyRange)
+  const a = await store.create(content(), { type: 'file', label: 'x.zip' })
+  const read = await openExisting(factory, name, IDBKeyRange)
+  if (!read) return assert.fail('openExisting returned null for an existing database')
+  assert.deepEqual(await read.list(), await store.list())
+  assert.deepEqual(await read.info(a.key), await store.info(a.key))
+  assert.equal((await read.content(a.key)).manifest.name, 'Made Up Legends')
+  read.close()
 })
 
 test('malformed documents never throw when stored or read', async () => {
