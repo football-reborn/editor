@@ -20,7 +20,7 @@ npm run shots -- <folder>
 
 ## Publishing to GitHub
 
-Set `VITE_GITHUB_CLIENT_ID` and `VITE_GITHUB_APP_SLUG` at build time to enable sign-in on the Export tab: the client id starts GitHub's PKCE web login, and the slug opens the app's installation page. When either is empty, the Export tab keeps only the manual steps. The website's `https://www.footballreborn.com/github/token` exchanges the authorization code and PKCE verifier for a short-lived token and its expiry, and `https://www.footballreborn.com/github/revoke` revokes that token on sign out; the editor keeps the token only in sessionStorage.
+`.env.production` names the GitHub App of editor.footballreborn.com in `VITE_GITHUB_CLIENT_ID` and `VITE_GITHUB_APP_SLUG`; a copy hosted elsewhere sets its own. They enable sign-in on the Export tab: the client id starts GitHub's PKCE web login, and the slug opens the app's installation page. When either is empty, the Export tab keeps only the manual steps. The website's `https://www.footballreborn.com/github/token` exchanges the authorization code and PKCE verifier for a short-lived token and its expiry, and `https://www.footballreborn.com/github/revoke` revokes that token on sign out; the editor keeps the token only in sessionStorage.
 
 ## Contributing
 
