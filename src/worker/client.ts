@@ -30,6 +30,12 @@ export interface ExportBuildResult {
   name: string
 }
 
+export interface PublishResult {
+  commit: string
+  url: string
+  revision: number
+}
+
 export interface Progress {
   stage: string
   done: number
@@ -43,6 +49,7 @@ export interface Operations {
   check: { args: { key: string }; result: CheckResult }
   exportZip: { args: { key: string; withBuild: boolean }; result: ExportZipResult }
   exportBuild: { args: { key: string }; result: ExportBuildResult }
+  publish: { args: { key: string; token: string; repo: string; branch: string; tag: string }; result: PublishResult }
 }
 
 export type Operation = keyof Operations

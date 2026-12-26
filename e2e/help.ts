@@ -1,12 +1,13 @@
 // The browser tests' fixture and shared steps: a test fails on a console error, a page error, a CSP violation or a request to a
-// host other than the page's own; GitHub's api and raw hosts are always answered by page.route, and tests may route them again.
+// host other than the page's own; GitHub's hosts and the website are allowed, GitHub's api and raw hosts are answered by
+// page.route, and tests may route them again.
 import { readFile } from 'node:fs/promises'
 
 import { expect, test as base, type Download, type Page } from '@playwright/test'
 
 const GITHUB_API = 'https://api.github.com/**'
 const GITHUB_RAW = 'https://raw.githubusercontent.com/**'
-const GITHUB_HOSTS = new Set(['api.github.com', 'raw.githubusercontent.com'])
+const GITHUB_HOSTS = new Set(['api.github.com', 'raw.githubusercontent.com', 'github.com', 'www.footballreborn.com'])
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',

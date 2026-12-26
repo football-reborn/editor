@@ -107,6 +107,11 @@ export function progressText(progress: Progress | null): string {
   if (progress.stage === 'reading') return t('progress.reading')
   if (progress.stage === 'writing') return t('progress.writing')
   if (progress.stage === 'checking') return t('progress.checking')
+  if (progress.stage === 'upload') {
+    return progress.total === null
+      ? t('progress.upload-none')
+      : t('progress.upload', { done: formatCount(progress.done), total: formatCount(progress.total) })
+  }
   return t('progress.working')
 }
 

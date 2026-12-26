@@ -18,6 +18,10 @@ npm run shots -- <folder>
 
 `npm test` runs the unit tests and the vendored library check. `npm run test:e2e` builds the site and runs the browser tests against the preview server; the full-size almanac test runs only when `LARGE_ALMANAC` names a folder. `npm run test:play` builds into `dist-play/` and runs the Play handshake tests. `npm run test:shelf` builds the site and runs the shelf tests in Chromium, Firefox and WebKit against the real addresses through a local stand-in proxy. `npm run shots -- <folder>` saves screenshots of the main screens at the three sizes into that folder.
 
+## Publishing to GitHub
+
+Set `VITE_GITHUB_CLIENT_ID` and `VITE_GITHUB_APP_SLUG` at build time to enable sign-in on the Export tab: the client id starts GitHub's PKCE web login, and the slug opens the app's installation page. When either is empty, the Export tab keeps only the manual steps. The website's `https://www.footballreborn.com/github/token` exchanges the authorization code and PKCE verifier for a short-lived token and its expiry, and `https://www.footballreborn.com/github/revoke` revokes that token on sign out; the editor keeps the token only in sessionStorage.
+
 ## Contributing
 
 Run `npm test` and `npm run build` before a pull request, and the browser tests when you change a screen. Every visible text is a key of `src/i18n/en.ts`, read with the game's `t()`. Update the format library with `npm run vendor -- <library folder> <commit>` and verify the copy with `npm run vendor:check`.
@@ -34,7 +38,7 @@ These folders and files come from Football Reborn; keep the names, so they can b
 
 ## Security
 
-Almanacs live in IndexedDB and are never uploaded. Play it hands the built file to the game's page in the same browser. The only network requests are the optional GitHub search and download to `api.github.com` and `raw.githubusercontent.com`, and, only on `editor.footballreborn.com` and only after Accept all, the anonymous count to `www.footballreborn.com/count`: one report a calendar day when the editor is opened and one for each exported DNA bank. It carries no identifier, IP, user agent or bank name, and a local build or a fork sends nothing.
+Almanacs live in IndexedDB and are uploaded only when the user publishes them to GitHub. Play it hands the built file to the game's page in the same browser. The other network requests are the optional GitHub search and download to `api.github.com` and `raw.githubusercontent.com`, GitHub publishing to `api.github.com`, the sign-in exchange and revocation at `www.footballreborn.com/github/token` and `www.footballreborn.com/github/revoke`, and, only on `editor.footballreborn.com` and only after Accept all, the anonymous count to `www.footballreborn.com/count`: one report a calendar day when the editor is opened and one for each exported DNA bank. It carries no identifier, IP, user agent or bank name, and a local build or a fork sends nothing.
 Opened files are untrusted: no script from a file runs, malformed values never crash a page, and the build runs under a strict Content-Security-Policy.
 
 `/shelf.html` is a second page with no interface that the game at `https://play.footballreborn.com` frames to list the almanacs this browser keeps and to ask for one of them, built. Only `https://play.footballreborn.com` may frame it, and it only reads IndexedDB, never writes. Safari's engine gives a framed page an IndexedDB of its own, so the list is empty there. The messages between the page and the game are at the top of `src/shelf/shelf.ts`.

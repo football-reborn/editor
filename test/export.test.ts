@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { buildBytes, checkContent, repositoryZip, toFiles, zipName } from '../src/core/export.ts'
-import { builtText, versionFor, type AlmanacFiles } from '../src/core/format.ts'
+import { buildBytes, checkContent, repositoryFiles, repositoryZip, toFiles, zipName } from '../src/core/export.ts'
+import { builtText, canonicalFiles, versionFor, type AlmanacFiles } from '../src/core/format.ts'
 import { readBuild, readRepository, unzip, withoutRoot } from '../src/core/read.ts'
 import type { Doc } from '../src/core/types.ts'
 import { fixtureContent } from './fixture.ts'
@@ -154,4 +154,32 @@ test('toFiles shares the stored maps', () => {
   assert.equal(files.clubs, content.clubs)
   assert.equal(files.nations, content.nations)
   assert.equal(files.manifest, content.manifest)
+})
+
+test('repositoryFiles holds the canonical files, the built file and the extras marked extra', () => {
+  const content = fixtureContent()
+  content.extras.set('manifest.json', new TextEncoder().encode('collision'))
+  const files = repositoryFiles(content)
+  const canonical = canonicalFiles(toFiles(content)).map(({ file }) => file)
+  assert.deepEqual(files.map(({ path }) => path), [...canonical, 'build/almanac.json', 'README.md'])
+  const byPath = new Map(files.map((item) => [item.path, item]))
+  assert.deepEqual(byPath.get('build/almanac.json')!.bytes, buildBytes(content))
+  assert.equal(byPath.get('build/almanac.json')!.extra, undefined)
+  assert.equal(byPath.get('README.md')!.extra, true)
+  assert.deepEqual(byPath.get('README.md')!.bytes, content.extras.get('README.md'))
+  assert.equal(files.filter((item) => item.path === 'manifest.json').length, 1)
+  assert.equal(textOf(byPath.get('manifest.json')!.bytes), canonicalFiles(toFiles(content)).find(({ file }) => file === 'manifest.json')!.text)
+})
+
+test('a built text over 38,000,000 UTF-8 bytes is written compacted', () => {
+  const content = fixtureContent()
+  content.manifest.description = 'x'.repeat(38_000_000)
+  const original = builtText(toFiles(content))
+  const originalBytes = new TextEncoder().encode(original)
+  assert.ok(originalBytes.byteLength > 38_000_000)
+  const built = repositoryFiles(content).find((item) => item.path === 'build/almanac.json')!
+  const compact = JSON.stringify(JSON.parse(original))
+  assert.equal(textOf(built.bytes), compact)
+  assert.ok(built.bytes.byteLength < originalBytes.byteLength)
+  assert.deepEqual(repositoryZip(content, 'bank').byteLength > 0, true)
 })

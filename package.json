@@ -12,6 +12,7 @@
     "dev": "vite --host 127.0.0.1 --port 2141 --strictPort",
     "build": "tsc --noEmit && vite build",
     "build:play": "tsc --noEmit && VITE_GAME_URL=http://127.0.0.1:2143 vite build --outDir dist-play",
+    "build:e2e": "tsc --noEmit && VITE_GITHUB_CLIENT_ID=test-client-id VITE_GITHUB_APP_SLUG=test-app-slug vite build",
     "preview": "vite preview --host 127.0.0.1 --port 2141 --strictPort",
     "typecheck": "tsc --noEmit",
     "vendor": "node scripts/vendor.ts copy",

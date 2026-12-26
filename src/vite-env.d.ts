@@ -3,6 +3,10 @@
 interface ImportMetaEnv {
   /** The Football Reborn game's address, when the build names one. */
   readonly VITE_GAME_URL: string
+  /** The GitHub OAuth app's client id, when the build names one. */
+  readonly VITE_GITHUB_CLIENT_ID: string
+  /** The GitHub app's slug for its installation page, when the build names one. */
+  readonly VITE_GITHUB_APP_SLUG: string
 }
 
 interface ImportMeta {

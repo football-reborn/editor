@@ -1,13 +1,21 @@
 // Export: the Export tab of an open DNA bank: when it was last exported, Play it, the repository zip and game file downloads,
-// and the three publishing steps from the authors' guide.
+// and publishing: GitHub sign-in and release when the build names it, with the manual steps from the authors' guide.
 import { useEffect, useRef, useState } from 'react'
 
 import { countExport } from '../app/count.ts'
+import { githubToken, signIn, signOut, useGithubLogin } from '../app/github-login.ts'
 import { playInWindow, type PlaySession, type PlaySnapshot } from '../app/play.ts'
+import { GITHUB_APP_SLUG, GITHUB_LOGIN } from '../app/publisher.ts'
 import { addressOf, currentScreen, useNav } from '../app/screens.ts'
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { OutLink } from '../components/OutLink.tsx'
+import { SelectField } from '../components/SelectField.tsx'
 import { Spinner } from '../components/Spinner.tsx'
-import { formatCount, formatDateTime, t } from '../i18n/t.ts'
+import { TextField } from '../components/TextField.tsx'
+import { TOPIC } from '../core/github.ts'
+import { latestTag, listRepos, nextTag, validTag, type PublishRepo } from '../core/publish.ts'
+import type { Key } from '../i18n/en.ts'
+import { formatCount, formatDateTime, hasCopy, t } from '../i18n/t.ts'
 import { errorCode, exportState, useAlmanacs } from '../stores/almanacs.ts'
 import {
   UnsavedError,
@@ -21,6 +29,31 @@ import type { Progress } from '../worker/client.ts'
 import { AlmanacFrame } from './AlmanacFrame.tsx'
 
 const NEW_REPO_URL = 'https://github.com/new'
+
+/** The plain words for a publish error code, or the general fault line for a code with no copy. */
+function publishErrorText(code: string): string {
+  if (!hasCopy(`github.error.${code}`)) return t('fault.unknown')
+  return t(`github.error.${code}` as Key)
+}
+
+const repoStorageKey = (key: string): string => `fr-editor-github-repo-${key}`
+
+function savedRepo(key: string): string {
+  try {
+    return localStorage.getItem(repoStorageKey(key)) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function rememberRepo(key: string, repo: string): void {
+  try {
+    if (repo === '') localStorage.removeItem(repoStorageKey(key))
+    else localStorage.setItem(repoStorageKey(key), repo)
+  } catch {
+    // refused storage is harmless
+  }
+}
 
 function downloadBlob(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob)
@@ -72,6 +105,19 @@ export function Export() {
   const [play, setPlay] = useState<PlaySnapshot | null>(null)
   const [playProgress, setPlayProgress] = useState<Progress | null>(null)
   const [playError, setPlayError] = useState<string | null>(null)
+  const githubStatus = useGithubLogin((s) => s.status)
+  const githubLogin = useGithubLogin((s) => s.login)
+  const [repos, setRepos] = useState<PublishRepo[] | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [selectedRepo, setSelectedRepo] = useState('')
+  const [releaseTag, setReleaseTag] = useState(() => nextTag(null))
+  const tagEdited = useRef(false)
+  const [refreshTick, setRefreshTick] = useState(0)
+  const [publishBusy, setPublishBusy] = useState(false)
+  const [publishProgress, setPublishProgress] = useState<Progress | null>(null)
+  const [publishError, setPublishError] = useState<string | null>(null)
+  const [published, setPublished] = useState<{ url: string; repo: string; tag: string } | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const autoToken = useRef<string | null>(null)
   const checkRunningRef = useRef(false)
   const sessionRef = useRef<PlaySession | null>(null)
@@ -154,6 +200,134 @@ export function Export() {
     } finally {
       setBusy(null)
       setProgress(null)
+    }
+  }
+
+  useEffect(() => {
+    if (!GITHUB_LOGIN || githubStatus !== 'in') return
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') setRefreshTick((n) => n + 1)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { document.removeEventListener('visibilitychange', onVisible) }
+  }, [githubStatus])
+
+  useEffect(() => {
+    setRepos(null)
+    setSelectedRepo('')
+    setPublished(null)
+    setPublishError(null)
+    setLoadError(null)
+    tagEdited.current = false
+    setReleaseTag(nextTag(null))
+  }, [key])
+
+  useEffect(() => {
+    if (!GITHUB_LOGIN || githubStatus !== 'in' || key === '') return
+    const token = githubToken()
+    if (token === null) return
+    let live = true
+    setLoadError(null)
+    void (async () => {
+      try {
+        const list = await listRepos(token)
+        if (!live) return
+        setRepos(list)
+        setLoadError(null)
+        setSelectedRepo((previous) => {
+          if (list.some((repo) => repo.repo === previous)) return previous
+          const remembered = savedRepo(key)
+          if (remembered !== '' && list.some((repo) => repo.repo === remembered)) return remembered
+          return list[0]?.repo ?? ''
+        })
+      } catch (err) {
+        if (!live) return
+        const code = errorCode(err)
+        if (code === 'signed-out') void signOut()
+        setLoadError(code)
+        setRepos([])
+        setSelectedRepo('')
+      }
+    })()
+    return () => { live = false }
+  }, [githubStatus, key, refreshTick])
+
+  useEffect(() => {
+    if (!GITHUB_LOGIN || githubStatus !== 'in' || selectedRepo === '') return
+    const token = githubToken()
+    if (token === null) return
+    let live = true
+    void (async () => {
+      try {
+        const latest = await latestTag(token, selectedRepo)
+        if (!live) return
+        if (!tagEdited.current) setReleaseTag(nextTag(latest))
+      } catch (err) {
+        if (!live) return
+        const code = errorCode(err)
+        if (code === 'signed-out') void signOut()
+        else setLoadError(code)
+        if (!tagEdited.current) setReleaseTag(nextTag(null))
+      }
+    })()
+    return () => { live = false }
+  }, [githubStatus, key, selectedRepo, refreshTick])
+
+  const startSignIn = async (): Promise<void> => {
+    setPublishError(null)
+    setLoadError(null)
+    const ok = await signIn()
+    if (!ok && useGithubLogin.getState().status !== 'failed') setPublishError('unsaved')
+  }
+
+  const startSignOut = (): void => {
+    setPublished(null)
+    setPublishError(null)
+    setLoadError(null)
+    setRepos(null)
+    setSelectedRepo('')
+    tagEdited.current = false
+    setReleaseTag(nextTag(null))
+    void signOut()
+  }
+
+  const publishNow = async (): Promise<void> => {
+    if (!info || publishBusy || busy !== null || !known || hasProblems || selectedRepo === '' || !validTag(releaseTag)) return
+    const token = githubToken()
+    if (token === null) {
+      void signOut()
+      return
+    }
+    const chosen = repos?.find((repo) => repo.repo === selectedRepo)
+    const branch = chosen?.defaultBranch ?? 'main'
+    setPublishBusy(true)
+    setPublishProgress(null)
+    setPublishError(null)
+    setPublished(null)
+    try {
+      if (!(await flushDrafts())) {
+        setPublishError('unsaved')
+        return
+      }
+      const result = await useAlmanacs.getState().publish(key, token, selectedRepo, branch, releaseTag, (p) => {
+        if (liveRef.current) setPublishProgress(p)
+      })
+      if (liveRef.current) {
+        countExport()
+        setPublished({ url: result.url, repo: selectedRepo, tag: releaseTag })
+        rememberRepo(key, selectedRepo)
+        tagEdited.current = false
+        setReleaseTag(nextTag(releaseTag))
+      }
+    } catch (err) {
+      const code = errorCode(err)
+      if (code === 'signed-out') void signOut()
+      if (liveRef.current) setPublishError(code)
+    } finally {
+      if (liveRef.current) {
+        setPublishBusy(false)
+        setPublishProgress(null)
+      }
     }
   }
 
@@ -322,17 +496,149 @@ export function Export() {
           </div>
         )}
 
-        <section className="panel flex flex-col gap-2" data-testid="export-publish">
+        <section className={`panel flex flex-col ${GITHUB_LOGIN ? 'gap-3' : 'gap-2'}`} data-testid="export-publish">
           <h2 className="t-label m-0 text-muted">{t('export.publish')}</h2>
-          <ol className="m-0 flex list-decimal flex-col gap-2 pl-5">
-            <li>
-              {t('export.publish.step1')}{' '}
-              <OutLink href={NEW_REPO_URL} id="link-github-new">{t('export.publish.new')}</OutLink>
-            </li>
-            <li>{t('export.publish.step2')}</li>
-            <li>{t('export.publish.step3')}</li>
-          </ol>
-          <p className="t-note m-0 text-muted" data-testid="export-publish-large">{t('export.publish.large')}</p>
+          {!GITHUB_LOGIN ? (
+            <>
+              <ol className="m-0 flex list-decimal flex-col gap-2 pl-5">
+                <li>
+                  {t('export.publish.step1')}{' '}
+                  <OutLink href={NEW_REPO_URL} id="link-github-new">{t('export.publish.new')}</OutLink>
+                </li>
+                <li>{t('export.publish.step2')}</li>
+                <li>{t('export.publish.step3')}</li>
+              </ol>
+              <p className="t-note m-0 text-muted" data-testid="export-publish-large">{t('export.publish.large')}</p>
+            </>
+          ) : githubStatus === 'in' ? (
+            <div className="flex flex-col gap-3" data-testid="export-publish-signed-in">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="t-data m-0 min-w-0 wrap-anywhere" data-testid="export-publish-login">
+                  {t('export.publish.signed-in', { login: githubLogin })}
+                </p>
+                <button type="button" className="btn" data-testid="btn-github-out" onClick={startSignOut}>
+                  {t('export.publish.sign-out')}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <OutLink href={NEW_REPO_URL} id="link-github-new-repo">{t('export.publish.new')}</OutLink>
+                <OutLink
+                  href={`https://github.com/apps/${GITHUB_APP_SLUG}/installations/new`}
+                  id="link-github-choose-repos"
+                >{t('export.publish.choose')}</OutLink>
+              </div>
+              {repos === null ? (
+                <div className="flex items-center gap-3" role="status" data-testid="export-publish-repos-loading">
+                  <Spinner label={t('progress.working')} />
+                  <p className="m-0">{t('progress.working')}</p>
+                </div>
+              ) : repos.length === 0 ? (
+                <p className="t-note m-0 text-muted" data-testid="export-publish-no-repo">{t('export.publish.no-repo')}</p>
+              ) : (
+                <SelectField
+                  id="field-github-repo"
+                  label={t('export.publish.repository')}
+                  value={selectedRepo}
+                  options={repos.map((repo) => ({ value: repo.repo, label: repo.repo }))}
+                  disabled={publishBusy}
+                  onChange={(value) => {
+                    tagEdited.current = false
+                    setSelectedRepo(value)
+                    setPublished(null)
+                    setPublishError(null)
+                    rememberRepo(key, value)
+                  }}
+                />
+              )}
+              <TextField
+                id="field-github-tag"
+                label={t('export.publish.tag')}
+                value={releaseTag}
+                disabled={publishBusy}
+                onChange={(value) => {
+                  tagEdited.current = true
+                  setReleaseTag(value)
+                  setPublished(null)
+                }}
+              />
+              <div className="flex flex-wrap justify-end">
+                <button
+                  type="button" className="btn btn-primary" data-testid="btn-github-publish"
+                  disabled={
+                    publishBusy || busy !== null || !known || hasProblems || selectedRepo === ''
+                    || !validTag(releaseTag) || githubStatus !== 'in'
+                  }
+                  onClick={() => { setPublishError(null); setConfirmOpen(true) }}
+                >{t('export.publish.publish')}</button>
+              </div>
+              {publishBusy && (
+                <div className="flex items-center gap-3" role="status" data-testid="export-publish-progress">
+                  <Spinner label={progressText(publishProgress)} />
+                  <p className="m-0">{progressText(publishProgress)}</p>
+                </div>
+              )}
+              {published && (
+                <div className="flex flex-col gap-1" role="status" data-testid="export-publish-done">
+                  <p className="m-0 text-success">
+                    {t('export.publish.published')}{' '}
+                    <OutLink href={published.url} id="link-github-release">{published.tag}</OutLink>
+                  </p>
+                  {!((repos?.find((repo) => repo.repo === published.repo)?.topics) ?? []).includes(TOPIC) && (
+                    <p className="t-note m-0 text-warning" data-testid="export-publish-topic">
+                      {t('export.publish.topic')}{' '}
+                      <OutLink href={`https://github.com/${published.repo}`} id="link-github-repo">{published.repo}</OutLink>
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : githubStatus === 'signing' ? (
+            <div className="flex items-center gap-3" role="status" data-testid="export-publish-signing">
+              <Spinner label={t('export.publish.signing')} />
+              <p className="m-0">{t('export.publish.signing')}</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3" data-testid="export-publish-signed-out">
+              {githubStatus === 'failed' && (
+                <p role="alert" className="m-0 text-danger" data-testid="github-login-failed">{t('export.publish.login-failed')}</p>
+              )}
+              <div className="flex flex-wrap">
+                <button
+                  type="button" className="btn btn-primary" data-testid="btn-github-in"
+                  onClick={() => { void startSignIn() }}
+                >{t('export.publish.sign-in')}</button>
+              </div>
+              <details className="flex flex-col gap-2">
+                <summary className="t-label cursor-pointer text-muted">{t('export.publish.by-hand')}</summary>
+                <ol className="m-0 flex list-decimal flex-col gap-2 pl-5">
+                  <li>
+                    {t('export.publish.step1')}{' '}
+                    <OutLink href={NEW_REPO_URL} id="link-github-new">{t('export.publish.new')}</OutLink>
+                  </li>
+                  <li>{t('export.publish.step2')}</li>
+                  <li>{t('export.publish.step3')}</li>
+                </ol>
+                <p className="t-note m-0 text-muted" data-testid="export-publish-large">{t('export.publish.large')}</p>
+              </details>
+            </div>
+          )}
+          {(publishError ?? loadError) && (
+            <p role="alert" className="panel panel-need m-0 text-danger" data-testid="export-publish-error">
+              {publishErrorText((publishError ?? loadError)!)}
+            </p>
+          )}
+          {confirmOpen && githubStatus === 'in' && (
+            <ConfirmDialog
+              id="github"
+              title={t('export.publish.confirm-title', { tag: releaseTag })}
+              text={t('export.publish.confirm-text', { repo: selectedRepo })}
+              confirm={t('export.publish.publish')}
+              busy={false}
+              error={null}
+              onCancel={() => setConfirmOpen(false)}
+              onConfirm={() => { setConfirmOpen(false); void publishNow() }}
+            />
+          )}
         </section>
       </div>
     </AlmanacFrame>

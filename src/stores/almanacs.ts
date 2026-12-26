@@ -12,6 +12,7 @@ import {
   type ExportZipResult,
   type ImportResult,
   type Progress,
+  type PublishResult,
   type RpcClient,
 } from '../worker/client.ts'
 import { flushDrafts } from './draft.ts'
@@ -202,6 +203,7 @@ export interface Almanacs {
   check(key: string, onProgress?: (progress: Progress) => void): Promise<CheckResult>
   exportZip(key: string, withBuild: boolean, onProgress?: (progress: Progress) => void): Promise<ExportZipResult>
   exportBuild(key: string, onProgress?: (progress: Progress) => void): Promise<ExportBuildResult>
+  publish(key: string, token: string, repo: string, branch: string, tag: string, onProgress?: (progress: Progress) => void): Promise<PublishResult>
 }
 
 export const useAlmanacs = create<Almanacs>((set, get) => {
@@ -418,6 +420,12 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
       const result = await worker().call('exportBuild', { key }, onProgress)
       await get().reload()
       announce()
+      return result
+    },
+
+    async publish(key, token, repo, branch, tag, onProgress) {
+      const result = await worker().call('publish', { key, token, repo, branch, tag }, onProgress)
+      await get().markExported(key, result.revision)
       return result
     },
   }

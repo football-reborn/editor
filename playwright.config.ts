@@ -1,5 +1,5 @@
-// The editor's browser tests: the built site under the real headers on 2142, one worker, Chromium, the phone, tablet and
-// desktop sizes of the game's shape. Play has its own config and build (playwright.play.config.ts).
+// The editor's browser tests: the site built with the test GitHub values under the real headers on 2142, one worker,
+// Chromium, the phone, tablet and desktop sizes of the game's shape. Play has its own config and build (playwright.play.config.ts).
 import { defineConfig } from '@playwright/test'
 
 const PORT = 2142
@@ -19,14 +19,14 @@ export default defineConfig({
     baseURL: BASE_URL,
   },
   webServer: {
-    command: `npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: `npm run build:e2e && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: BASE_URL,
     reuseExistingServer: false,
   },
   projects: [
     {
       name: 'phone',
-      testMatch: /journey\.spec\.ts/,
+      testMatch: /journey\.spec\.ts|publish\.spec\.ts/,
       use: { viewport: { width: 360, height: 780 }, hasTouch: true },
     },
     {

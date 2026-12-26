@@ -1,12 +1,13 @@
 // The worker: imports, checks and exports run one at a time, reading with src/core and storing almanacs in IndexedDB.
 import { openStore, type Store } from '../core/db.ts'
-import { buildBytes, checkContent, raised, repositoryZip, zipName } from '../core/export.ts'
+import { buildBytes, checkContent, raised, repositoryFiles, repositoryZip, zipName } from '../core/export.ts'
 import { createGitHub } from '../core/github.ts'
+import { publish } from '../core/publish.ts'
 import { LIMITS, ReadError, readBuild, readRepository, safePath, unzip, wanted, withoutRoot } from '../core/read.ts'
 import type { AlmanacContent, Skipped } from '../core/types.ts'
 import { text } from '../core/values.ts'
 import type {
-  CheckResult, ExportBuildResult, ExportZipResult, ImportResult, Operations, Progress, RpcRequest,
+  CheckResult, ExportBuildResult, ExportZipResult, ImportResult, Operations, Progress, PublishResult, RpcRequest,
 } from './client.ts'
 
 const MAX_REFUSALS = 5000
@@ -173,6 +174,31 @@ async function exportBuildAlmanac(key: string, progress: (p: Progress) => void):
   return { bytes: buffer, revision, name: `${folder}.json` }
 }
 
+async function publishAlmanac(
+  args: Operations['publish']['args'],
+  progress: (p: Progress) => void,
+): Promise<PublishResult> {
+  const { content, revision } = await readContent(args.key, progress)
+  progress({ stage: 'checking', done: 0, total: 1 })
+  const check = checkContent(content)
+  progress({ stage: 'checking', done: 1, total: 1 })
+  if (check.refusals.length > 0) {
+    const error = new Error('the almanac has refusals') as Error & { code: string }
+    error.code = 'refused'
+    throw error
+  }
+  const files = repositoryFiles(content)
+  const result = await publish({
+    token: args.token,
+    repo: args.repo,
+    branch: args.branch,
+    files,
+    tag: args.tag,
+    onProgress: (p) => progress(p),
+  })
+  return { commit: result.commit, url: result.url, revision }
+}
+
 type Handler = (args: unknown, progress: (p: Progress) => void) => Promise<unknown>
 
 const TABLE: Record<keyof Operations, Handler> = {
@@ -185,6 +211,7 @@ const TABLE: Record<keyof Operations, Handler> = {
     return exportZipAlmanac(request.key, request.withBuild, progress)
   },
   exportBuild: (args, progress) => exportBuildAlmanac((args as Operations['exportBuild']['args']).key, progress),
+  publish: (args, progress) => publishAlmanac(args as Operations['publish']['args'], progress),
 }
 
 function handlerOf(op: string): Handler | null {

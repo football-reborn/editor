@@ -16,12 +16,14 @@ import {
   type Refusal,
   type SizeReport,
 } from './format.ts'
+import type { PublishFile } from './publish.ts'
 import type { AlmanacContent } from './types.ts'
 
 const ENCODER = new TextEncoder()
 /** A fixed timestamp so the same content always gives the same zip bytes. */
 const FIXED_DATE = new Date(1980, 0, 1, 0, 0, 0)
 const COMPRESSION = 6 as const
+const BUILT_COMPACT_LIMIT = 38_000_000
 
 export interface ContentCheck {
   refusals: Refusal[]
@@ -57,6 +59,30 @@ export function raised(content: AlmanacContent): AlmanacContent {
     return { ...content, manifest: { ...content.manifest, formatVersion: version } }
   }
   return content
+}
+
+/** The repository's files for publishing: canonical files, the built file and the extras marked extra. */
+export function repositoryFiles(content: AlmanacContent): PublishFile[] {
+  const files = toFiles(content)
+  const out: PublishFile[] = []
+  const seen = new Set<string>()
+  for (const { file, text } of canonicalFiles(files)) {
+    seen.add(file)
+    out.push({ path: file, bytes: ENCODER.encode(text) })
+  }
+  const built = builtText(files)
+  const builtBytes = ENCODER.encode(built)
+  const buildBytesOut = builtBytes.byteLength > BUILT_COMPACT_LIMIT
+    ? ENCODER.encode(JSON.stringify(JSON.parse(built)))
+    : builtBytes
+  seen.add('build/almanac.json')
+  out.push({ path: 'build/almanac.json', bytes: buildBytesOut })
+  for (const [path, bytes] of content.extras) {
+    if (seen.has(path)) continue
+    seen.add(path)
+    out.push({ path, bytes, extra: true })
+  }
+  return out
 }
 
 /** The repository zip: canonical almanac files, the built file when asked, and the extras, under one top folder. */
