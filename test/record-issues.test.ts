@@ -56,7 +56,7 @@ test('a refusal names its place in the form and says what is wrong in plain word
   })
   assert.deepEqual(issueText({ code: 'one-of', pointer: '/player/career/0' }), { where: 'Career · row 1', text: 'Choose or type the club' })
   assert.deepEqual(issueText({ code: 'one-of', pointer: '/coach/spells/0' }), { where: 'Coach · row 1', text: 'Choose or type the team' })
-  assert.deepEqual(issueText({ code: 'one-of', pointer: '/player/nationalTeam/0' }), { where: 'Career · row 1', text: 'Choose or type the team' })
+  assert.deepEqual(issueText({ code: 'one-of', pointer: '/player/nationalTeam/0' }), { where: 'Career · National team · row 1', text: 'Choose or type the team' })
   assert.deepEqual(issueText({ code: 'dangling-ref', pointer: '/player/honours/0/team' }), {
     where: 'Honours · row 1 · Team', text: 'A team named here is not in the DNA bank.',
   })

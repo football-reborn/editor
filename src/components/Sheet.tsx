@@ -3,8 +3,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
 export function Sheet({ id, title, onClose, foot, overCard = false, children }: {
   id: string
   title: string
@@ -14,16 +12,21 @@ export function Sheet({ id, title, onClose, foot, overCard = false, children }: 
   children: ReactNode
 }) {
   const sheet = useRef<HTMLDivElement>(null)
+  const downOnBackdrop = useRef(false)
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const box = sheet.current
-    const target = box?.querySelector<HTMLElement>(FOCUSABLE) ?? box
-    target?.focus()
+    sheet.current?.focus()
     return () => { previous?.focus() }
   }, [])
   return createPortal(
     <div
-      className={`sheet-backdrop${overCard ? ' sheet-over-card' : ''}`} onClick={onClose}
+      className={`sheet-backdrop${overCard ? ' sheet-over-card' : ''}`}
+      onPointerDown={(e) => { downOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={(e) => {
+        const fromBackdrop = downOnBackdrop.current && e.target === e.currentTarget
+        downOnBackdrop.current = false
+        if (fromBackdrop) onClose()
+      }}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}
     >
       <div

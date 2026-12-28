@@ -31,11 +31,6 @@ export function foundedProblem(founded: string, almanacYear?: number): FoundedPr
   return null
 }
 
-/** Whether a club id ends in a four-digit year (also before a clash suffix). */
-export function clubIdHasYear(id: string): boolean {
-  return /-([0-9]{4})(?:-(?:[2-9]|[1-9][0-9]+))?$/.test(id)
-}
-
 /** What is wrong with a club's id, or null when it is valid and free. */
 export function clubIdProblem(id: string, founded: string, taken: (id: string) => boolean): IdProblem {
   const s = id.trim()
