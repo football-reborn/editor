@@ -96,6 +96,8 @@
 .combobox { position: relative; }
 .combobox-list { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin: 2px 0 0; padding: 0; list-style: none;
   max-height: 260px; overflow-y: auto; overscroll-behavior: contain; background: var(--color-surface); border: 1px solid var(--color-line); }
+/* inside a sheet the list takes its place in the flow, so the sheet grows and scrolls instead of cutting it off */
+.sheet .combobox-list { position: static; max-height: 40dvh; }
 .combobox-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--touch-min);
   padding: 6px 12px; border-bottom: 1px solid var(--color-line); cursor: pointer; }
 .combobox-option[aria-selected='true'], .combobox-active { background: var(--color-raised); }
@@ -183,12 +185,20 @@
 /* the clubs list: the crest at the left, the name and its line in the middle, the main-club players at the right */
 .club-row-players { flex: none; min-width: 2ch; text-align: right; }
 
-/* the colour field: the native swatch beside the hex text */
+/* the colour field: the native swatch beside the hex text; an unset colour is an empty swatch with a diagonal line */
 .colour-field { display: flex; align-items: center; gap: 8px; }
-.colour-swatch { width: var(--touch-min); height: var(--touch-min); flex: none; padding: 0; border: 1px solid var(--color-line);
-  background: var(--color-bg); cursor: pointer; }
+.colour-swatch-box { position: relative; display: block; box-sizing: border-box; width: var(--touch-min); height: var(--touch-min);
+  flex: none; }
+.colour-swatch-box:focus-within { outline: 2px solid var(--color-own); outline-offset: 1px; }
+.colour-swatch { display: block; box-sizing: border-box; width: 100%; height: 100%; flex: none; padding: 0;
+  border: 1px solid var(--color-line); background: var(--color-bg); cursor: pointer; }
 .colour-swatch::-webkit-color-swatch-wrapper { padding: 0; }
 .colour-swatch::-webkit-color-swatch { border: 0; }
+.colour-swatch-unset { border: 1px solid var(--color-line); background: var(--color-bg); }
+.colour-swatch-unset .colour-swatch { opacity: 0; }
+.colour-swatch-unset::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(135deg, transparent calc(50% - 1px), var(--color-muted) calc(50% - 1px),
+    var(--color-muted) calc(50% + 1px), transparent calc(50% + 1px)); }
 .colour-hex { flex: 1 1 0; min-width: 0; }
 
 /* the crest preview and the charge grid: flat crest drawings in buttons with their names */
@@ -216,3 +226,6 @@
   font-size: 10px; line-height: 1.2; }
 .tab[aria-current='page'] .tab-badge { background: var(--color-accent); color: var(--color-on-accent); }
 .sizes-status { text-align: left; white-space: normal; }
+/* the drop hint belongs to devices that can drag and drop a file */
+.open-drop-hint { display: none; }
+@media (hover: hover) and (pointer: fine) { .open-drop-hint { display: block; } }

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { REFUSAL_CODES } from '../vendor/open-football-almanac/src/codes.ts'
-import type { Refusal } from '../src/core/format.ts'
+import type { Refusal, SizeReport, WorldSize } from '../src/core/format.ts'
 import type { Heads } from '../src/core/types.ts'
 import { en } from '../src/i18n/en.ts'
 import { t } from '../src/i18n/t.ts'
@@ -17,6 +17,7 @@ import {
   refusalPlace,
   refusalTitle,
   runCheck,
+  sizeSummary,
   useChecks,
 } from '../src/stores/checks.ts'
 import { onFlush } from '../src/stores/draft.ts'
@@ -108,6 +109,27 @@ test('progress lines name the stage', () => {
   assert.equal(progressText({ stage: 'reading', done: 0, total: null }), t('progress.reading'))
   assert.equal(progressText({ stage: 'writing', done: 1, total: 1 }), t('progress.writing'))
   assert.equal(progressText({ stage: 'checking', done: 0, total: 1 }), t('progress.checking'))
+})
+
+test('a world size is filled by the bank or names the players and clubs the game adds', () => {
+  const need = { goalkeeper: 10, defender: 10, midfielder: 10, forward: 10 }
+  const full = { goalkeeper: 10, defender: 10, midfielder: 10, forward: 10 }
+  const report = (drawn: typeof need, over: Partial<SizeReport> = {}): SizeReport => ({
+    players: need, drawn, coaches: 0, referees: 0, clubs: 0, playableClubs: 0, sizes: [], ...over,
+  })
+  const size = (over: Partial<WorldSize> = {}): WorldSize => ({
+    leagues: 2, secondDivision: false, clubs: 40, need,
+    fillsPlayers: false, fillsClubs: false, missingClubs: 0, missingLeagues: 0, fillsAlone: false, ...over,
+  })
+  assert.equal(sizeSummary(size({ fillsAlone: true }), report(full)), t('check.size.fills'))
+  assert.equal(sizeSummary(size(), report({ goalkeeper: 9, defender: 8, midfielder: 7, forward: 6 })),
+    t('check.size.adds', { parts: '10 players' }))
+  assert.equal(sizeSummary(size({ missingClubs: 1 }), report(full)), t('check.size.adds', { parts: '1 club' }))
+  assert.equal(sizeSummary(size({ missingClubs: 2 }), report({ ...full, goalkeeper: 9 })),
+    t('check.size.adds', { parts: '1 player and 2 clubs' }))
+  const areas = [{ id: 'north', name: 'Northern League', clubs: 20 }]
+  assert.equal(sizeSummary(size({ missingLeagues: 1, fillsClubs: false }), report(full, { areas })),
+    t('check.size.areas', { n: '1' }))
 })
 
 test('the check store keeps the last result and runCheck stops when a draft could not be written', async () => {

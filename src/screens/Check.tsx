@@ -21,6 +21,7 @@ import {
   refusalPlace,
   refusalTitle,
   runCheck,
+  sizeSummary,
   useChecks,
   type RefusalPlace,
 } from '../stores/checks.ts'
@@ -304,24 +305,27 @@ export function Check() {
               ) : (
                 <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="check-sizes-cards">
                   {report.sizes.map((size) => (
-                    <li key={`${size.leagues}-${size.secondDivision ? 'second' : 'first'}`} className="panel flex flex-col gap-2">
-                      <h3 className="t-data m-0">{sizeName(size)}</h3>
-                      <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-1">
-                        <div>
-                          <dt className="t-label text-muted">{t('check.size.head.clubs')}</dt>
-                          <dd className="t-data m-0">{formatCount(size.clubs)}</dd>
-                        </div>
-                        {ROLES.map((role) => (
-                          <div key={role}>
-                            <dt className="t-label text-muted">{t(`role.${role}` as Key)}</dt>
-                            <dd className="t-data m-0">{formatCount(size.need[role])}</dd>
+                    <li key={`${size.leagues}-${size.secondDivision ? 'second' : 'first'}`} className="panel flex flex-col gap-1">
+                      <p className="m-0" data-testid={`check-size-${size.leagues}-${size.secondDivision ? 'second' : 'first'}`}>
+                        <span className="font-semibold">{sizeName(size)}</span>
+                        {' · '}
+                        <span>{sizeSummary(size, report)}</span>
+                      </p>
+                      <details className="more-details">
+                        <summary className="more-details-summary t-label text-muted">{t('check.size.numbers')}</summary>
+                        <dl className="m-0 mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+                          <div>
+                            <dt className="t-label text-muted">{t('check.size.head.clubs')}</dt>
+                            <dd className="t-data m-0">{formatCount(size.clubs)}</dd>
                           </div>
-                        ))}
-                        <div className="col-span-2">
-                          <dt className="t-label text-muted">{t('check.size.head.filled')}</dt>
-                          <dd className="t-note m-0">{sizeStatus(size, report)}</dd>
-                        </div>
-                      </dl>
+                          {ROLES.map((role) => (
+                            <div key={role}>
+                              <dt className="t-label text-muted">{t(`role.${role}` as Key)}</dt>
+                              <dd className="t-data m-0">{formatCount(size.need[role])}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </details>
                     </li>
                   ))}
                 </ul>

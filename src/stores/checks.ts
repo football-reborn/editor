@@ -2,7 +2,7 @@
 // Export tab share: the tab's text, the counts by kind, the place a refusal opens, and the check run that flushes drafts first.
 import { create } from 'zustand'
 
-import type { Refusal, RefusalCode } from '../core/format.ts'
+import type { Refusal, RefusalCode, Role, SizeReport, WorldSize } from '../core/format.ts'
 import type { Folder, Heads } from '../core/types.ts'
 import type { Key } from '../i18n/en.ts'
 import { formatCount, t } from '../i18n/t.ts'
@@ -136,3 +136,29 @@ export async function runCheck(key: string, onProgress?: (progress: Progress) =>
 
 /** The refusal's title, a key per code of the format. */
 export const refusalTitle = (code: RefusalCode): string => t(`issue.${code}` as Key)
+
+const ROLES: readonly Role[] = ['goalkeeper', 'defender', 'midfielder', 'forward']
+
+/** A world size in one line: whether the bank fills it, or the players and clubs the game adds. */
+export function sizeSummary(size: WorldSize, report: SizeReport): string {
+  if (size.fillsAlone) return t('check.size.fills')
+  const missingPlayers = ROLES.reduce((sum, role) => sum + Math.max(size.need[role] - report.drawn[role], 0), 0)
+  const missingClubs = size.fillsClubs ? 0 : size.missingClubs
+  const parts: string[] = []
+  if (missingPlayers > 0) {
+    parts.push(t(missingPlayers === 1 ? 'check.size.players.one' : 'check.size.players.other', {
+      n: formatCount(missingPlayers), count: missingPlayers,
+    }))
+  }
+  if (missingClubs > 0) {
+    parts.push(t(missingClubs === 1 ? 'check.size.clubs.one' : 'check.size.clubs.other', {
+      n: formatCount(missingClubs), count: missingClubs,
+    }))
+  }
+  if (parts.length === 0) {
+    return report.areas && size.missingLeagues > 0
+      ? t('check.size.areas', { n: formatCount(report.areas.length) })
+      : t('check.size.nothing')
+  }
+  return t('check.size.adds', { parts: parts.join(' and ') })
+}
