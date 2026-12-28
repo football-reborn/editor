@@ -76,7 +76,6 @@ test('download resolves the latest release, its commit and the built file stream
   const result = await gh.download('someone/almanac', (received) => progress.push(received))
   assert.deepEqual([...result.bytes], [1, 2, 3, 4])
   assert.equal(result.version, 'Spring Edition')
-  assert.equal(result.commit, COMMIT)
   assert.equal(calls[0].url, 'https://api.github.com/repos/someone/almanac/releases/latest')
   assert.equal(calls[1].url, `https://api.github.com/repos/someone/almanac/commits/${encodeURIComponent('v1.2.3')}`)
   assert.equal((calls[1].init?.headers as Record<string, string>).Accept, 'application/vnd.github.sha')
@@ -126,6 +125,22 @@ test('download reports no-release, no-build, limit, offline and bad answers', as
   await assert.rejects(badCommit.download('a/b'), (err: unknown) => err instanceof GitHubError && err.code === 'failed')
   await assert.rejects(createGitHub(async () => new Response('')).download('../evil/repo'),
     (err: unknown) => err instanceof GitHubError && err.code === 'failed')
+})
+
+test('download reads the main branch when the API has no requests left for this connection', async () => {
+  for (const refused of ['/releases/latest', '/commits/']) {
+    const calls: string[] = []
+    const gh = createGitHub(async (url) => {
+      calls.push(url)
+      if (url.includes(refused)) return new Response('', { status: 403 })
+      if (url.endsWith('/releases/latest')) return json({ tag_name: 'v1' })
+      return new Response('{}', { status: 200 })
+    })
+    const got = await gh.download('a/b')
+    assert.equal(calls.at(-1), 'https://raw.githubusercontent.com/a/b/HEAD/build/almanac.json')
+    assert.equal(got.version, null)
+    assert.equal(new TextDecoder().decode(got.bytes), '{}')
+  }
 })
 
 test('download cancels a build stream past 100 MiB', async () => {

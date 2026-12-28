@@ -35,7 +35,7 @@ export type OnBytes = (received: number, total: number | null) => void
 
 export interface GitHub {
   search(): Promise<RepoInfo[]>
-  download(repo: string, onBytes?: OnBytes): Promise<{ bytes: Uint8Array; version: string; commit: string }>
+  download(repo: string, onBytes?: OnBytes): Promise<{ bytes: Uint8Array; version: string | null }>
 }
 
 function validRepo(repo: string): boolean {
@@ -46,8 +46,12 @@ function isOk(res: Response): boolean {
   return typeof res.ok === 'boolean' ? res.ok : res.status >= 200 && res.status < 300
 }
 
+function isLimit(res: Response): boolean {
+  return res.status === 403 || res.status === 429
+}
+
 function statusError(res: Response): GitHubError {
-  if (res.status === 403 || res.status === 429) return new GitHubError('limit', 'GitHub rate limit reached')
+  if (isLimit(res)) return new GitHubError('limit', 'GitHub rate limit reached')
   return new GitHubError('failed', `GitHub answered ${res.status}`)
 }
 
@@ -117,6 +121,47 @@ export function createGitHub(fetch: FetchLike = globalThis.fetch): GitHub {
     return bytes
   }
 
+  /** The built file at a commit or branch. */
+  async function build(repo: string, ref: string, onBytes?: OnBytes): Promise<Uint8Array> {
+    const res = await request(`https://raw.githubusercontent.com/${repo}/${ref}/build/almanac.json`)
+    if (res.status === 404) throw new GitHubError('no-build', 'the repository has no built file')
+    if (!isOk(res)) throw statusError(res)
+    return readLimited(res, onBytes)
+  }
+
+  /** The latest release's version and commit, or null when the API's hourly limit for this connection is used up. */
+  async function latest(repo: string): Promise<{ version: string; commit: string } | null> {
+    const releaseRes = await request(`https://api.github.com/repos/${repo}/releases/latest`, {
+      headers: { Accept: ACCEPT_JSON },
+    })
+    if (releaseRes.status === 404) throw new GitHubError('no-release', 'the repository has no release')
+    if (isLimit(releaseRes)) return null
+    if (!isOk(releaseRes)) throw statusError(releaseRes)
+    const release = await readJson(releaseRes)
+    if (!isDoc(release)) throw new GitHubError('failed', 'GitHub sent an unexpected release')
+    const tag = text(release.tag_name)
+    if (release.draft === true || release.prerelease === true || tag === null || tag.trim() === '') {
+      throw new GitHubError('no-release', 'the latest release is not published')
+    }
+    const releaseName = text(release.name)
+    const version = releaseName !== null && releaseName.trim() !== '' ? releaseName.trim() : tag
+
+    const commitRes = await request(`https://api.github.com/repos/${repo}/commits/${encodeURIComponent(tag)}`, {
+      headers: { Accept: ACCEPT_SHA },
+    })
+    if (isLimit(commitRes)) return null
+    if (!isOk(commitRes)) throw statusError(commitRes)
+    let commitText: string
+    try {
+      commitText = await commitRes.text()
+    } catch {
+      throw new GitHubError('failed', 'could not read the commit')
+    }
+    const commit = commitText.trim()
+    if (!/^[0-9a-f]{40}$/.test(commit)) throw new GitHubError('failed', 'GitHub sent an unexpected commit')
+    return { version, commit }
+  }
+
   return {
     async search() {
       const res = await request(SEARCH_URL, { headers: { Accept: ACCEPT_JSON } })
@@ -144,38 +189,10 @@ export function createGitHub(fetch: FetchLike = globalThis.fetch): GitHub {
 
     async download(repo, onBytes) {
       if (!validRepo(repo)) throw new GitHubError('failed', 'invalid repository name')
-      const releaseRes = await request(`https://api.github.com/repos/${repo}/releases/latest`, {
-        headers: { Accept: ACCEPT_JSON },
-      })
-      if (releaseRes.status === 404) throw new GitHubError('no-release', 'the repository has no release')
-      if (!isOk(releaseRes)) throw statusError(releaseRes)
-      const release = await readJson(releaseRes)
-      if (!isDoc(release)) throw new GitHubError('failed', 'GitHub sent an unexpected release')
-      const tag = text(release.tag_name)
-      if (release.draft === true || release.prerelease === true || tag === null || tag.trim() === '') {
-        throw new GitHubError('no-release', 'the latest release is not published')
-      }
-      const releaseName = text(release.name)
-      const version = releaseName !== null && releaseName.trim() !== '' ? releaseName.trim() : tag
-
-      const commitRes = await request(`https://api.github.com/repos/${repo}/commits/${encodeURIComponent(tag)}`, {
-        headers: { Accept: ACCEPT_SHA },
-      })
-      if (!isOk(commitRes)) throw statusError(commitRes)
-      let commitText: string
-      try {
-        commitText = await commitRes.text()
-      } catch {
-        throw new GitHubError('failed', 'could not read the commit')
-      }
-      const commit = commitText.trim()
-      if (!/^[0-9a-f]{40}$/.test(commit)) throw new GitHubError('failed', 'GitHub sent an unexpected commit')
-
-      const buildRes = await request(`https://raw.githubusercontent.com/${repo}/${commit}/build/almanac.json`)
-      if (buildRes.status === 404) throw new GitHubError('no-build', 'the repository has no built file')
-      if (!isOk(buildRes)) throw statusError(buildRes)
-      const bytes = await readLimited(buildRes, onBytes)
-      return { bytes, version, commit }
+      const release = await latest(repo)
+      // without the API: the main branch's built file, whose address has no hourly limit
+      const bytes = await build(repo, release?.commit ?? 'HEAD', onBytes)
+      return { bytes, version: release?.version ?? null }
     },
   }
 }

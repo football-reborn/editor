@@ -100,7 +100,7 @@ async function importGitHub(repo: string, progress: (p: Progress) => void): Prom
     progress({ stage: 'download', done: received, total })
   })
   const content = readBuild(bytes)
-  const info = await (await store()).create(content, { type: 'github', label: `${repo} ${version}` })
+  const info = await (await store()).create(content, { type: 'github', label: version === null ? repo : `${repo} ${version}` })
   return { info, skipped: [], from: 'build' }
 }
 
