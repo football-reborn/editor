@@ -31,7 +31,8 @@ export interface RepoInfo {
   stars: number
 }
 
-export type OnBytes = (received: number, total: number | null) => void
+/** The bytes read so far. GitHub declares the compressed length, so a total would not compare with them. */
+export type OnBytes = (received: number) => void
 
 export interface GitHub {
   search(): Promise<RepoInfo[]>
@@ -73,8 +74,6 @@ export function createGitHub(fetch: FetchLike = globalThis.fetch): GitHub {
   }
 
   async function readLimited(res: Response, onBytes?: OnBytes): Promise<Uint8Array> {
-    const totalHeader = res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-length') : null
-    const total = totalHeader !== null && /^\d+$/.test(totalHeader) ? Number(totalHeader) : null
     const body = res.body
     if (!body || typeof body.getReader !== 'function') {
       let buf: ArrayBuffer
@@ -85,7 +84,7 @@ export function createGitHub(fetch: FetchLike = globalThis.fetch): GitHub {
       }
       const bytes = new Uint8Array(buf)
       if (bytes.byteLength > LIMITS.build) throw new GitHubError('too-large', 'the built file is too large')
-      onBytes?.(bytes.byteLength, total ?? bytes.byteLength)
+      onBytes?.(bytes.byteLength)
       return bytes
     }
     const reader = body.getReader()
@@ -106,7 +105,7 @@ export function createGitHub(fetch: FetchLike = globalThis.fetch): GitHub {
           throw new GitHubError('too-large', 'the built file is too large')
         }
         chunks.push(value)
-        onBytes?.(received, total)
+        onBytes?.(received)
       }
     } catch (err) {
       if (err instanceof GitHubError) throw err

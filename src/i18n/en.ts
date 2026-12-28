@@ -103,7 +103,6 @@ export const en = {
   'open.choose': 'Open {repo}',
   'open.reading': 'Reading {name}',
   'open.download': 'Downloading {repo}: {mb} MB',
-  'open.download-total': 'Downloading {repo}: {mb} of {total} MB',
   'open.skipped-title': 'Some files were left out',
   'open.skipped.one': '{n} file was left out.',
   'open.skipped.other': '{n} files were left out.',

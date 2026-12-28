@@ -151,11 +151,7 @@ export function Open() {
   const busyText = (): string => {
     if (!busy) return ''
     if (busy.kind === 'github' && progress?.stage === 'download') {
-      const mb = Math.floor(progress.done / 1e6)
-      if (progress.total !== null) {
-        return t('open.download-total', { repo: busy.label, mb, total: Math.floor(progress.total / 1e6) })
-      }
-      return t('open.download', { repo: busy.label, mb })
+      return t('open.download', { repo: busy.label, mb: Math.floor(progress.done / 1e6) })
     }
     return t('open.reading', { name: busy.label })
   }

@@ -96,8 +96,8 @@ async function importFolder(files: { path: string; file: File }[], progress: (p:
 
 async function importGitHub(repo: string, progress: (p: Progress) => void): Promise<ImportResult> {
   const github = createGitHub()
-  const { bytes, version } = await github.download(repo, (received, total) => {
-    progress({ stage: 'download', done: received, total })
+  const { bytes, version } = await github.download(repo, (received) => {
+    progress({ stage: 'download', done: received, total: null })
   })
   const content = readBuild(bytes)
   const info = await (await store()).create(content, { type: 'github', label: version === null ? repo : `${repo} ${version}` })
