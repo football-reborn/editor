@@ -153,6 +153,7 @@ export function KitsSection({ doc, change, clubName }: {
               onClick={() => removeEra(index)}
             >{t('club.kits.remove-era')}</button>
           </div>
+          {index === 0 && <p className="t-note m-0 text-muted">{t('club.kits.era-hint')}</p>}
           <div className="kit-grid fields-grid">
             <div className="fields-pair">
               <NumberField

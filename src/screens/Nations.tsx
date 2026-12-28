@@ -64,12 +64,22 @@ function NewNationDialog({ almanacKey, takenIds, onClose }: {
 }) {
   const push = useNav((n) => n.push)
   const [country, setCountry] = useState('')
+  const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const taken = country !== '' && takenIds.includes(country)
-  const valid = country !== '' && !taken
+  const missing = country === ''
+  const valid = !missing && !taken
+  const error = tried
+    ? missing ? t('new-nation.country-required') : taken ? t('new-nation.taken') : undefined
+    : undefined
   const create = async () => {
-    if (!valid || busy) return
+    if (busy) return
+    setTried(true)
+    if (!valid) {
+      document.getElementById('new-nation-country')?.focus()
+      return
+    }
     setBusy(true)
     setFailed(false)
     try {
@@ -93,7 +103,7 @@ function NewNationDialog({ almanacKey, takenIds, onClose }: {
           </button>
           <button
             type="button" className="btn btn-primary" data-testid="btn-new-nation-create"
-            disabled={busy || !valid} onClick={() => { void create() }}
+            disabled={busy} onClick={() => { void create() }}
           >{t('new-nation.create')}</button>
         </>
       )}
@@ -101,7 +111,7 @@ function NewNationDialog({ almanacKey, takenIds, onClose }: {
       <div className="flex flex-col gap-3">
         <CountryField
           label={t('new-nation.country')} value={country} onChange={setCountry} id="new-nation-country"
-          error={taken ? t('new-nation.taken') : undefined}
+          error={error}
         />
         {failed && <p role="alert" className="m-0 text-danger" data-testid="new-nation-error">{t('new-nation.failed')}</p>}
       </div>
@@ -339,7 +349,7 @@ export function Nations() {
         </div>
       </div>
       {nations.length === 0 && (
-        <EmptyState text={`${t('nations.empty')} ${t('nations.empty-add')}`} testId="nations-empty" />
+        <EmptyState text={t('nations.empty')} testId="nations-empty" />
       )}
       {nations.length > 0 && (
         <ul className="rows m-0 list-none p-0" aria-label={t('nations.list')} data-testid="nations-list" data-count={nations.length}>

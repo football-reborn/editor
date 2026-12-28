@@ -7,6 +7,7 @@ import type { AreaRow } from '../../app/manifest-edit.ts'
 import { CLUB_CREST_CHARGES, CLUB_CREST_PARTITIONS } from '../../app/schema-values.ts'
 import type { Doc } from '../../core/types.ts'
 import { docs, int, isDoc, text, type Path } from '../../core/values.ts'
+import { CheckField } from '../../components/CheckField.tsx'
 import { ColourField } from '../../components/ColourField.tsx'
 import { CountryField } from '../../components/CountryField.tsx'
 import { Crest, crestClubOf } from '../../components/Crest.tsx'
@@ -91,11 +92,11 @@ export function ClubSection({ doc, change, id, areas, almanacYear }: {
           />
         )}
         <div className="flex flex-col gap-1 fields-span">
-          <button
-            type="button" role="switch" aria-checked={playable} className="btn chip self-start"
-            data-pointer="/playable" data-testid="switch-club-playable"
-            onClick={() => change(['playable'], playable ? false : undefined)}
-          >{t('club.playable')}</button>
+          <CheckField
+            label={t('club.playable')} checked={playable} id="switch-club-playable" pointer="/playable"
+            hint={t('club.playable-hint')}
+            onChange={(on) => change(['playable'], on ? undefined : false)}
+          />
         </div>
       </Panel>
       <RowsEditor<Doc>

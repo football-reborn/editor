@@ -216,6 +216,7 @@ function AreaRowEditor({ area, index, otherIds, resetSignal, onCommit, onRemove 
           <TextField label={t('manifest.area.name')} value={name} onChange={setName} pointer={`/areas/${index}/name`} />
           <TextField
             label={t('manifest.area.id')} value={shownId} pointer={`/areas/${index}/id`}
+            hint={t('manifest.area.id-hint')}
             onChange={(value) => { setId(value); setIdTouched(true) }}
           />
         </div>
@@ -323,6 +324,8 @@ export function Manifest() {
 
   const areas = manifestAreas(doc)
   const areaIds = areas.map((area) => area.id).filter((id) => id !== '')
+  const other = unknownFieldsOfManifest(doc)
+  const hasOther = Object.keys(other).length > 0
   const mainMissing = mainClubsWithoutArea(clubs, people)
   const year = int(doc.year)
   const yearError = year === null || year < 1850 || year > 2200 ? t('manifest.year-error') : undefined
@@ -468,10 +471,6 @@ export function Manifest() {
             hint={t('manifest.language-hint')}
             onChange={(value) => update((current) => setAt(current, ['language'], value === '' ? undefined : value))}
           />
-          <TextField
-            label={t('manifest.format-version')} value={text(doc.formatVersion) ?? ''} pointer="/formatVersion"
-            disabled onChange={() => {}}
-          />
         </Panel>
         <RowsEditor<Doc>
           label={t('manifest.panel.authors')} rows={authorRows} pointer="/authors" addLabel={t('manifest.add-author')}
@@ -484,26 +483,6 @@ export function Manifest() {
             />
           )}
         />
-        <Panel title={t('manifest.panel.build-extensions')} id="manifest-build-extensions">
-          <p className="t-note m-0 text-muted">{t('manifest.build-extensions-hint')}</p>
-          {buildRows.length > 0 && (
-            <ol className="rows-editor fields-span m-0 flex list-none flex-col gap-2 p-0" data-testid="build-extension-rows">
-              {buildRows.map((row, index) => (
-                <BuildExtensionRowEditor
-                  key={index} row={row} index={index}
-                  onChange={(next) => setBuild(buildRows.map((r, i) => (i === index ? next : r)))}
-                  onRemove={() => setBuild(buildRows.filter((_, i) => i !== index))}
-                />
-              ))}
-            </ol>
-          )}
-          <div>
-            <button
-              type="button" className="btn" data-testid="btn-add-extension"
-              onClick={() => setBuild([...buildRows, { key: '', members: [] }])}
-            >{t('manifest.add-extension')}</button>
-          </div>
-        </Panel>
         <Panel title={t('manifest.panel.areas')} id="manifest-areas">
           <p className="t-note m-0 text-muted">{t('manifest.areas-hint')}</p>
           {areas.length > 0 && (
@@ -516,6 +495,9 @@ export function Manifest() {
                 />
               ))}
             </ol>
+          )}
+          {areas.length === 1 && (
+            <p className="t-note m-0 text-muted" data-testid="areas-need-more">{t('manifest.area.need-more')}</p>
           )}
           <div>
             <button
@@ -551,9 +533,42 @@ export function Manifest() {
             </div>
           )}
         </Panel>
-        <Panel title={t('manifest.panel.other')} id="manifest-other">
-          <pre className="json-pre" data-testid="manifest-json">{JSON.stringify(unknownFieldsOfManifest(doc), null, 2)}</pre>
-        </Panel>
+        <details className="more-details" data-testid="manifest-advanced">
+          <summary className="more-details-summary t-label text-muted">{t('manifest.advanced')}</summary>
+          <div className="mt-3 flex flex-col gap-4">
+            <div className="fields-grid">
+              <TextField
+                label={t('manifest.format-version')} value={text(doc.formatVersion) ?? ''} pointer="/formatVersion"
+                disabled onChange={() => {}}
+              />
+            </div>
+            <Panel title={t('manifest.panel.build-extensions')} id="manifest-build-extensions">
+              <p className="t-note m-0 text-muted">{t('manifest.build-extensions-hint')}</p>
+              {buildRows.length > 0 && (
+                <ol className="rows-editor fields-span m-0 flex list-none flex-col gap-2 p-0" data-testid="build-extension-rows">
+                  {buildRows.map((row, index) => (
+                    <BuildExtensionRowEditor
+                      key={index} row={row} index={index}
+                      onChange={(next) => setBuild(buildRows.map((r, i) => (i === index ? next : r)))}
+                      onRemove={() => setBuild(buildRows.filter((_, i) => i !== index))}
+                    />
+                  ))}
+                </ol>
+              )}
+              <div>
+                <button
+                  type="button" className="btn" data-testid="btn-add-extension"
+                  onClick={() => setBuild([...buildRows, { key: '', members: [] }])}
+                >{t('manifest.add-extension')}</button>
+              </div>
+            </Panel>
+            {hasOther && (
+              <Panel title={t('manifest.panel.other')} id="manifest-other">
+                <pre className="json-pre" data-testid="manifest-json">{JSON.stringify(other, null, 2)}</pre>
+              </Panel>
+            )}
+          </div>
+        </details>
       </div>
       {pendingAreaRemove && (
         <ConfirmDialog

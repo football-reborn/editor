@@ -192,7 +192,7 @@ export function Open() {
               >{t('open.folder')}</button>
             )}
           </div>
-          <p className="t-note m-0 mt-2 text-muted">{t('open.drop')}</p>
+          <p className="open-drop-hint t-note m-0 mt-2 text-muted">{t('open.drop')}</p>
           <input
             ref={fileInput} type="file" className="hidden" data-testid="input-open-file" aria-hidden="true" tabIndex={-1}
             accept=".zip,.json,application/zip,application/json"
