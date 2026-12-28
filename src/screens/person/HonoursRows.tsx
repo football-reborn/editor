@@ -1,12 +1,13 @@
 // The team honours rows of a player or a coach: the team, then its trophy chosen from the team's file, with a mark for a stored
 // honour the team no longer lists, and a control that adds a trophy to the team's file and picks it.
-import { useEffect, useId, useState } from 'react'
+import { useContext, useEffect, useId, useState } from 'react'
 
 import { addTrophyToTeam, teamFolderOf, trophiesOfTeam, trophyId } from '../../app/person-edit.ts'
 import { honourSummary } from '../../app/row-summaries.ts'
 import { seasonProblem } from '../../app/trophy-edit.ts'
 import type { ClubHead, Doc } from '../../core/types.ts'
 import { text } from '../../core/values.ts'
+import { NO_FIELD_ISSUES, RecordIssueContext } from '../../components/RecordIssues.tsx'
 import { RowsEditor } from '../../components/RowsEditor.tsx'
 import { SelectField } from '../../components/SelectField.tsx'
 import { TeamField } from '../../components/TeamField.tsx'
@@ -33,6 +34,7 @@ interface HonoursRowProps {
 }
 
 function HonoursRow({ row, index, base, clubs, teamDoc, teamLoaded, otherCompetitions, loadTeam, addTrophy, set, replace }: HonoursRowProps) {
+  const issues = useContext(RecordIssueContext)
   const [competition, setCompetition] = useState('')
   const [season, setSeason] = useState('')
   const [adding, setAdding] = useState(false)
@@ -120,15 +122,18 @@ function HonoursRow({ row, index, base, clubs, teamDoc, teamLoaded, otherCompeti
       setBusy(false)
     }
   }
+  const teamField = (
+    <TeamField
+      label={t('person.honours.team')} value={team} clubs={clubs} pointer={`${base}/team`}
+      onChange={(value) => {
+        set('team', value === '' ? undefined : value)
+        if (value !== '') void loadTeam(value)
+      }}
+    />
+  )
   return (
     <>
-      <TeamField
-        label={t('person.honours.team')} value={team} clubs={clubs} pointer={`${base}/team`}
-        onChange={(value) => {
-          set('team', value === '' ? undefined : value)
-          if (value !== '') void loadTeam(value)
-        }}
-      />
+      <RecordIssueContext.Provider value={showForm ? NO_FIELD_ISSUES : issues}>{teamField}</RecordIssueContext.Provider>
       {team !== '' && teamLoaded && hasTrophies && (
         <SelectField
           label={t('person.honours.trophy')}

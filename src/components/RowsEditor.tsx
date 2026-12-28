@@ -15,7 +15,7 @@ export function RowsEditor<T extends Record<string, unknown>>({ label, rows, onC
   newRow: () => T
   renderRow: (row: T, set: (key: string, value: unknown) => void, index: number, replace: (row: T) => void) => ReactNode
   addLabel?: string
-  emptyText?: string
+  emptyText: string
   pointer?: string
   summary?: (row: T, index: number) => string
 }) {
@@ -134,7 +134,7 @@ export function RowsEditor<T extends Record<string, unknown>>({ label, rows, onC
   return (
     <section className="flex flex-col gap-2" data-testid="rows-editor">
       <h3 className="t-label m-0 text-muted">{label}</h3>
-      {rows.length === 0 && removed === null && <p className="t-note m-0 text-muted">{emptyText ?? t('rows.empty')}</p>}
+      {rows.length === 0 && removed === null && <p className="t-note m-0 text-muted">{emptyText}</p>}
       {(rows.length > 0 || removed !== null) && (
         <ol className="rows-editor m-0 flex list-none flex-col gap-2 p-0">
           {rows.map((row, index) => {

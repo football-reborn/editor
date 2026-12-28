@@ -34,7 +34,8 @@ test('a new career row proposes the season after the last with an empty club', (
   assert.equal(nextSeason('nope'), '')
   assert.deepEqual(nextCareerRow([{ season: '1998/99', club: 'club-a' }], 'club-b'), { season: '1999/00' })
   assert.deepEqual(nextCareerRow([{ season: '2001', clubName: 'Outside FC' }], 'club-b'), { season: '2002' })
-  assert.deepEqual(nextCareerRow([], 'club-b', '2024'), { season: '2024' })
+  assert.deepEqual(nextCareerRow([], 'club-b', '2024'), {})
+  assert.deepEqual(nextCareerRow([]), {})
 })
 
 test('a team choice sets one key and removes the other', () => {

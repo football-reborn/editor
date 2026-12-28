@@ -182,7 +182,7 @@ export function KitsSection({ doc, change, clubName }: {
         </section>
       ))}
       <div>
-        <button type="button" className="btn" data-testid="btn-add-era" onClick={addEra}>{t('club.kits.add-era')}</button>
+        <button type="button" className="btn" data-testid="btn-add-era" onClick={addEra}>{eras.length === 0 ? t('club.kits.add-first') : t('club.kits.add-era')}</button>
       </div>
     </div>
   )

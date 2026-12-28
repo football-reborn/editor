@@ -32,6 +32,13 @@ import { AlmanacFrame } from './AlmanacFrame.tsx'
 const PROBLEM_ROW_PX = 88
 const ROLES: readonly Role[] = ['goalkeeper', 'defender', 'midfielder', 'forward']
 
+const ROLE_COUNT_KEY: Readonly<Record<Role, Key>> = {
+  goalkeeper: 'check.count.goalkeeper',
+  defender: 'check.count.defender',
+  midfielder: 'check.count.midfielder',
+  forward: 'check.count.forward',
+}
+
 const sizeName = (size: WorldSize): string =>
   size.secondDivision ? t('check.size.second', { leagues: size.leagues }) : t(`check.size.${size.leagues}` as Key)
 
@@ -240,25 +247,26 @@ export function Check() {
             <section aria-labelledby="check-counts-head" data-testid="check-counts">
               <h2 id="check-counts-head" className="t-label m-0 mb-2 text-muted">{t('check.counts')}</h2>
               <div className="stats-scroll">
-                <table className="stats-table">
+                <table className="stats-table" data-testid="check-counts-table">
                   <thead>
                     <tr>
-                      <th scope="col" aria-label={t('check.count.players')} />
-                      {ROLES.map((role) => <th key={role} scope="col">{t(`role.${role}` as Key)}</th>)}
+                      <th scope="col" aria-label={t('check.counts')} />
+                      <th scope="col">{t('check.count.players')}</th>
+                      <th scope="col">{t('check.count.drawn')}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <th scope="row">{t('check.count.players')}</th>
-                      {ROLES.map((role) => <td key={role}>{formatCount(report.players[role])}</td>)}
-                    </tr>
-                    <tr>
-                      <th scope="row">{t('check.count.drawn')}</th>
-                      {ROLES.map((role) => <td key={role}>{formatCount(report.drawn[role])}</td>)}
-                    </tr>
+                    {ROLES.map((role) => (
+                      <tr key={role}>
+                        <th scope="row">{t(ROLE_COUNT_KEY[role])}</th>
+                        <td>{formatCount(report.players[role])}</td>
+                        <td>{formatCount(report.drawn[role])}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
+              <p className="t-note m-0 mt-2 text-muted" data-testid="check-counts-note">{t('check.count.drawn-note')}</p>
               <dl className="m-0 mt-3 grid grid-cols-3 gap-2" data-testid="check-totals">
                 {(['coaches', 'referees', 'clubs'] as const).map((label) => (
                   <div key={label}>

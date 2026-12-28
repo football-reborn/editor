@@ -114,7 +114,7 @@ function whereOf(parts: string[], kind: IssueRecord | undefined): string {
       const section = t('person.section.career')
       if (isIndex(c)) {
         const label = fieldLabel(d ?? '', NATIONAL_FIELDS)
-        return join(section, row(c), label)
+        return join(section, t('person.career.nation'), row(c), label)
       }
       return section
     }

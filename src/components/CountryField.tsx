@@ -5,6 +5,7 @@ import { useId, useMemo, useRef, useState } from 'react'
 import { COUNTRY_CODES, countryName } from '../i18n/countries.ts'
 import { t } from '../i18n/t.ts'
 import { fold } from '../app/filters.ts'
+import { rankMatches } from '../app/match-rank.ts'
 import { FieldIssueNote, useFieldIssue } from './RecordIssues.tsx'
 
 const SORTED = [...COUNTRY_CODES].sort((a, b) => countryName(a).localeCompare(countryName(b)))
@@ -32,10 +33,12 @@ export function CountryField({ label, value, onChange, id, disabled, placeholder
   const [typed, setTyped] = useState(false)
   const [active, setActive] = useState(0)
   const [localError, setLocalError] = useState<string | null>(null)
+  const settled = useRef(false)
   const matches = useMemo(() => {
     const q = fold(query.trim())
     if (q === '') return SORTED
-    return SORTED.filter((code) => fold(countryName(code)).includes(q) || fold(code).includes(q))
+    const found = SORTED.filter((code) => fold(countryName(code)).includes(q) || fold(code).includes(q))
+    return rankMatches(query, found, (code) => ({ name: countryName(code), code }))
   }, [query])
   const raw = query.trim()
   const q = fold(raw)
@@ -56,6 +59,7 @@ export function CountryField({ label, value, onChange, id, disabled, placeholder
   const issueId = issue ? `${fieldId}-issue` : undefined
   const describedBy = [noteId, errorId, issueId].filter(Boolean).join(' ') || undefined
   const choose = (code: string) => {
+    settled.current = true
     setLocalError(null)
     onChange(code)
     setQuery(labelOf(code))
@@ -64,6 +68,7 @@ export function CountryField({ label, value, onChange, id, disabled, placeholder
     input.current?.blur()
   }
   const chooseFree = (name: string) => {
+    settled.current = true
     setLocalError(null)
     onFree?.(name)
     setQuery(name)
@@ -73,7 +78,7 @@ export function CountryField({ label, value, onChange, id, disabled, placeholder
   }
   const commit = () => {
     setFocused(false)
-    if (!typed) return
+    if (settled.current || !typed) return
     const text = query.trim()
     if (text === '') {
       setLocalError(null)
@@ -113,6 +118,7 @@ export function CountryField({ label, value, onChange, id, disabled, placeholder
         onBlur={commit}
         onChange={(e) => {
           const next = e.currentTarget.value
+          settled.current = false
           setQuery(next)
           setTyped(true)
           setLocalError(null)

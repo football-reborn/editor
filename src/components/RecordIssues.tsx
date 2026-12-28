@@ -12,8 +12,8 @@ export interface FieldIssue {
   text: string
 }
 
-const EMPTY: ReadonlyMap<string, FieldIssue> = new Map()
-export const RecordIssueContext = createContext<ReadonlyMap<string, FieldIssue>>(EMPTY)
+export const NO_FIELD_ISSUES: ReadonlyMap<string, FieldIssue> = new Map()
+export const RecordIssueContext = createContext<ReadonlyMap<string, FieldIssue>>(NO_FIELD_ISSUES)
 
 /** The issues by pointer, with a one-of on a row also under the fields that row chooses between. */
 export function issuesByPointer(issues: readonly Refusal[], kind: IssueRecord): ReadonlyMap<string, FieldIssue> {

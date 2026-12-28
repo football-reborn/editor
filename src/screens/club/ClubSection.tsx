@@ -41,6 +41,9 @@ export function ClubSection({ doc, change, id, areas, almanacYear }: {
   const crest = crestValues(doc, id)
   const partition = text(crestDoc?.partition) ?? ''
   const charge = text(crestDoc?.charge) ?? ''
+  const chargeLabel = charge !== '' && CLUB_CREST_CHARGES.includes(charge)
+    ? t(`crest.charge.${charge}` as Key)
+    : t('club.crest.automatic')
   const foundedIssue = foundedProblem(founded, almanacYear)
   const areaKnown = area === '' || areas.some((row) => row.id === area)
   const areaOptions = [
@@ -101,6 +104,7 @@ export function ClubSection({ doc, change, id, areas, almanacYear }: {
       </Panel>
       <RowsEditor<Doc>
         label={t('club.panel.former-names')} rows={formerNames} pointer="/formerNames" addLabel={t('club.former.add')}
+        emptyText={t('club.former.empty')}
         newRow={() => ({})}
         onChange={(next) => change(['formerNames'], next.length === 0 ? undefined : next)}
         renderRow={(row, set, index) => (
@@ -138,27 +142,32 @@ export function ClubSection({ doc, change, id, areas, almanacYear }: {
           ]}
           onChange={(value) => setCrest('partition', value)}
         />
-        <div className="flex flex-col gap-2 fields-span">
-          <span className="t-label text-muted">{t('club.crest.charges')}</span>
-          <div className="crest-grid" role="group" aria-label={t('club.crest.charge')} data-testid="crest-charges">
-            <button
-              type="button" className="btn chip" aria-pressed={charge === ''} data-testid="crest-charge-auto"
-              onClick={() => setCrest('charge', '')}
-            >{t('club.crest.automatic')}</button>
-            {CLUB_CREST_CHARGES.map((c) => {
-              const label = t(`crest.charge.${c}` as Key)
-              return (
-                <button
-                  key={c} type="button" className="crest-choice" aria-pressed={charge === c}
-                  aria-label={label} data-testid={`crest-charge-${c}`}
-                  onClick={() => setCrest('charge', c)}
-                >
-                  <Crest club={crestClubOf({ ...crest, charge: c })} height={32} />
-                  <span className="t-label">{label}</span>
-                </button>
-              )
-            })}
-          </div>
+        <div className="fields-span">
+          <details className="more-details">
+            <summary className="more-details-summary t-label text-muted" data-pointer="/crest">
+              {`${t('club.crest.charges')}: ${chargeLabel}`}
+            </summary>
+            <div className="crest-grid mt-2" role="group" aria-label={t('club.crest.charge')} data-testid="crest-charges">
+              <button
+                type="button" className="btn chip" aria-pressed={charge === ''} data-testid="crest-charge-auto"
+                data-pointer="/crest/charge"
+                onClick={() => setCrest('charge', '')}
+              >{t('club.crest.automatic')}</button>
+              {CLUB_CREST_CHARGES.map((c) => {
+                const label = t(`crest.charge.${c}` as Key)
+                return (
+                  <button
+                    key={c} type="button" className="crest-choice" aria-pressed={charge === c}
+                    aria-label={label} data-testid={`crest-charge-${c}`}
+                    onClick={() => setCrest('charge', c)}
+                  >
+                    <Crest club={crestClubOf({ ...crest, charge: c })} height={32} />
+                    <span className="t-label">{label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </details>
         </div>
       </Panel>
     </div>

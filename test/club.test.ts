@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { normaliseColour } from '../src/app/colour.ts'
 import {
-  clubIdProblem, crestValues, newClubDoc, proposeClubId, setClubColour, setPlayable,
+  clubIdHasYear, clubIdProblem, crestValues, newClubDoc, proposeClubId, setClubColour, setPlayable,
 } from '../src/app/club-edit.ts'
 import { validateFiles } from '../src/core/format.ts'
 import type { ClubHead, Doc, PersonHead } from '../src/core/types.ts'
@@ -40,6 +40,10 @@ test('a new club document validates and its id follows the founding year', () =>
   assert.equal(clubIdProblem('harbour-town-1901', '1900', () => false), 'year')
   assert.equal(clubIdProblem('harbour-town-1900', '1900', (id) => id === 'harbour-town-1900'), 'taken')
   assert.equal(clubIdProblem('harbour-town-1900', '1900', () => false), null)
+  assert.equal(clubIdProblem('harbour-town-1900', '', () => false), null)
+  assert.equal(clubIdHasYear('harbour-town-1900'), true)
+  assert.equal(clubIdHasYear('harbour-town-1900-2'), true)
+  assert.equal(clubIdHasYear('harbour-town'), false)
   const noYear = newClubDoc({ name: 'No Year', country: 'ENG' })
   assert.deepEqual(noYear, { name: 'No Year', country: 'ENG' })
   const off = setPlayable(doc, false)

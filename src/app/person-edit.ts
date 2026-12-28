@@ -225,10 +225,11 @@ export function setTeamChoice(row: Doc, key: 'club' | 'clubName' | 'team' | 'tea
   return next
 }
 
-/** A new career row after the last: the season after its own, with an empty club to fill in. */
-export function nextCareerRow(rows: readonly Doc[], _fallbackClub = '', fallbackSeason = ''): Doc {
+/** A new career row after the last: the season after its own, with an empty club to fill in; the first row starts empty. */
+export function nextCareerRow(rows: readonly Doc[], _fallbackClub = '', _fallbackSeason = ''): Doc {
   const last = rows.length > 0 ? rows[rows.length - 1]! : null
-  return { season: last ? nextSeason(text(last.season) ?? '') : fallbackSeason }
+  const season = last ? nextSeason(text(last.season) ?? '') : ''
+  return season === '' ? {} : { season }
 }
 
 /** One trophy of a team's file. */

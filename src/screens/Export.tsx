@@ -464,8 +464,8 @@ export function Export() {
 
         <section className="panel flex flex-col gap-4" data-testid="export-downloads">
           <h2 className="t-label m-0 text-muted">{t('export.download')}</h2>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="t-note m-0 min-w-0 flex-1 text-muted">{t('export.zip-hint')}</p>
+          <div className="export-download-row">
+            <p className="t-note m-0 text-muted">{t('export.zip-hint')}</p>
             <button
               type="button" className="btn" data-testid="btn-export-zip"
               disabled={busy !== null || !known} onClick={() => { void exportZip() }}
@@ -474,8 +474,8 @@ export function Export() {
           {hasProblems && (
             <p className="t-note m-0 text-warning" data-testid="export-zip-no-build">{t('export.zip-no-build')}</p>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="t-note m-0 min-w-0 flex-1 text-muted">{t('export.build-hint')}</p>
+          <div className="export-download-row">
+            <p className="t-note m-0 text-muted">{t('export.build-hint')}</p>
             <button
               type="button" className="btn" data-testid="btn-export-build"
               disabled={busy !== null || !known || hasProblems} onClick={() => { void exportBuild() }}

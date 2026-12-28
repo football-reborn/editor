@@ -474,6 +474,7 @@ export function Manifest() {
         </Panel>
         <RowsEditor<Doc>
           label={t('manifest.panel.authors')} rows={authorRows} pointer="/authors" addLabel={t('manifest.add-author')}
+          emptyText={t('manifest.authors.empty')}
           newRow={() => ({})}
           onChange={setAuthors}
           renderRow={(row, set, index) => (

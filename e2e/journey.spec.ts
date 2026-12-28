@@ -121,7 +121,8 @@ test('a new almanac, a club, a player, the check and the same zip twice', async 
   await page.getByTestId('tab-check').click()
   await expect(page.getByTestId('check-summary')).toHaveText('No problems found.')
   await expect(page.getByTestId('check-problems-section')).toHaveCount(0)
-  await expect(page.getByTestId('check-counts')).toContainText('Drafted by the game (4 stars or more)')
+  await expect(page.getByTestId('check-counts')).toContainText('Drafted by the game')
+  await expect(page.getByTestId('check-counts-note')).toHaveText('The game drafts players of 4 stars or more.')
   await expect(page.getByTestId('check-sizes-note')).toHaveText('The game can always start: it makes up what the bank lacks.')
   await expectNoSideScroll(page)
 

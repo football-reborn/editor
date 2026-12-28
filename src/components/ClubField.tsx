@@ -4,6 +4,7 @@ import { useId, useMemo, useRef, useState } from 'react'
 
 import type { ClubHead } from '../core/types.ts'
 import { fold } from '../app/filters.ts'
+import { rankMatches } from '../app/match-rank.ts'
 import { countryName } from '../i18n/countries.ts'
 import { t } from '../i18n/t.ts'
 import { FieldIssueNote, useFieldIssue } from './RecordIssues.tsx'
@@ -33,6 +34,7 @@ export function ClubField({ label, value, clubs, onChange, id, disabled, placeho
   const [typed, setTyped] = useState(false)
   const [active, setActive] = useState(0)
   const [localError, setLocalError] = useState<string | null>(null)
+  const settled = useRef(false)
   const sorted = useMemo(() => [...clubs].sort((a, b) => a.name.localeCompare(b.name)), [clubs])
   const byId = useMemo(() => new Map(sorted.map((club) => [club.id, club])), [sorted])
   const matches = useMemo(() => {
@@ -40,7 +42,7 @@ export function ClubField({ label, value, clubs, onChange, id, disabled, placeho
     const found = q === ''
       ? sorted
       : sorted.filter((club) => fold(club.name).includes(q) || fold(club.id).includes(q))
-    return found.slice(0, CLUB_RESULTS)
+    return rankMatches(query, found, (club) => ({ name: club.name, code: club.id })).slice(0, CLUB_RESULTS)
   }, [query, sorted])
   const stored = value === '' ? null : byId.get(value) ?? null
   const labelOf = (clubId: string): string => {
@@ -66,6 +68,7 @@ export function ClubField({ label, value, clubs, onChange, id, disabled, placeho
   const issueId = issue ? `${fieldId}-issue` : undefined
   const describedBy = [noteId, errorId, issueId].filter(Boolean).join(' ') || undefined
   const choose = (club: ClubHead) => {
+    settled.current = true
     setLocalError(null)
     onChange(club.id)
     setQuery(club.name)
@@ -74,6 +77,7 @@ export function ClubField({ label, value, clubs, onChange, id, disabled, placeho
     input.current?.blur()
   }
   const chooseFree = (name: string) => {
+    settled.current = true
     setLocalError(null)
     onFree?.(name)
     setQuery(name)
@@ -83,7 +87,7 @@ export function ClubField({ label, value, clubs, onChange, id, disabled, placeho
   }
   const commit = () => {
     setFocused(false)
-    if (!typed) return
+    if (settled.current || !typed) return
     const text = query.trim()
     if (text === '') {
       setLocalError(null)
@@ -123,6 +127,7 @@ export function ClubField({ label, value, clubs, onChange, id, disabled, placeho
         onBlur={commit}
         onChange={(e) => {
           const next = e.currentTarget.value
+          settled.current = false
           setQuery(next)
           setTyped(true)
           setLocalError(null)

@@ -119,7 +119,7 @@ function NationalRow({ row, index, goalkeeper, set, replace }: {
   )
 }
 
-export function CareerSection({ doc, change, clubs, almanacYear }: {
+export function CareerSection({ doc, change, clubs }: {
   doc: Doc
   change: (path: readonly (string | number)[], value: unknown) => void
   clubs: readonly ClubHead[]
@@ -135,7 +135,8 @@ export function CareerSection({ doc, change, clubs, almanacYear }: {
     const row: Doc = {}
     const nationality = text(doc.nationality)
     if (nationality !== null && nationality !== '') row.team = nationality
-    row.from = last ? int(last.to) ?? int(last.from) ?? almanacYear : almanacYear
+    const from = last ? int(last.to) ?? int(last.from) : null
+    if (from !== null) row.from = from
     return row
   }
   return (
@@ -144,7 +145,7 @@ export function CareerSection({ doc, change, clubs, almanacYear }: {
         label={t('person.career.club')} rows={career} pointer="/player/career"
         addLabel={t('person.career.add-club')} emptyText={t('person.career.empty')}
         summary={(row) => careerSummary(row, clubs)}
-        newRow={() => nextCareerRow(career, text(player.mainClub) ?? '', String(almanacYear))}
+        newRow={() => nextCareerRow(career, text(player.mainClub) ?? '')}
         onChange={(next) => change(['player', 'career'], next.length === 0 ? undefined : next)}
         renderRow={(row, set, index, replace) => (
           <CareerRow row={row} index={index} clubs={clubs} goalkeeper={goalkeeper} set={set} replace={replace} />

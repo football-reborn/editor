@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react'
 
 import { normaliseColour } from '../../app/colour.ts'
-import { clubIdProblem, foundedProblem, newClubDoc, proposeClubId } from '../../app/club-edit.ts'
+import { clubIdHasYear, clubIdProblem, foundedProblem, newClubDoc, proposeClubId } from '../../app/club-edit.ts'
 import type { AreaRow } from '../../app/manifest-edit.ts'
 import type { IdProblem } from '../../app/new-person.ts'
 import { useNav } from '../../app/screens.ts'
@@ -52,20 +52,23 @@ export function NewClubDialog({ almanacKey, takenIds, areas, almanacYear, onClos
   const idProblem = clubIdProblem(shownId, founded, taken)
   const foundedIssue = foundedProblem(founded, almanacYear)
   const foundedYear = /^(\d{4})/.exec(founded.trim())?.[1] ?? null
+  const idNeedsYear = founded.trim() === '' && clubIdHasYear(shownId)
   const nameMissing = name.trim() === ''
   const countryMissing = country === ''
   const primaryMissing = normaliseColour(primary) === null
-  const valid = !nameMissing && !countryMissing && foundedIssue === null && idProblem === null && !primaryMissing
+  const valid = !nameMissing && !countryMissing && foundedIssue === null && !idNeedsYear && idProblem === null && !primaryMissing
 
   const nameError = tried && nameMissing ? t('new-club.name-required') : undefined
   const countryError = tried && countryMissing ? t('new-club.country-required') : undefined
   const foundedError = tried
     ? foundedIssue === 'format'
       ? t('new-club.founded-format')
-      : foundedIssue === 'after' ? t('new-club.founded-after', { year: almanacYear }) : undefined
+      : foundedIssue === 'after'
+        ? t('new-club.founded-after', { year: almanacYear })
+        : idNeedsYear ? t('new-club.founded-required') : undefined
     : undefined
   const primaryError = tried && primaryMissing ? t('new-club.primary-required') : undefined
-  const idError = tried && idProblem !== null
+  const idError = tried && !idNeedsYear && idProblem !== null
     ? idErrorKey(idProblem, foundedYear === null ? null : Number(foundedYear)) ?? undefined
     : undefined
 
@@ -73,7 +76,7 @@ export function NewClubDialog({ almanacKey, takenIds, areas, almanacYear, onClos
     const wrong: [string, boolean][] = [
       ['new-club-name', nameMissing],
       ['new-club-country', countryMissing],
-      ['new-club-founded', foundedIssue !== null],
+      ['new-club-founded', foundedIssue !== null || idNeedsYear],
       ['new-club-primary', primaryMissing],
       ['new-club-id', idProblem !== null],
     ]

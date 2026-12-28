@@ -52,6 +52,8 @@ function focusPointer(pointer: string, tries = 4): void {
     const path = '/' + segments.slice(0, i).join('/')
     const el = document.querySelector<HTMLElement>(`[data-pointer="${path.replace(/["\\]/g, '\\$&')}"]`)
     if (el) {
+      const details = el.closest('details')
+      if (details && !details.open) details.open = true
       el.focus()
       el.scrollIntoView?.({ block: 'center' })
       return

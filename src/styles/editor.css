@@ -230,3 +230,11 @@
 /* the drop hint belongs to devices that can drag and drop a file */
 .open-drop-hint { display: none; }
 @media (hover: hover) and (pointer: fine) { .open-drop-hint { display: block; } }
+
+/* a download's explanation stands above its button at full width on the phone, and beside it from 900 px */
+.export-download-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+@media (min-width: 900px) {
+  .export-download-row { flex-direction: row; align-items: center; justify-content: space-between; }
+  .export-download-row > p { flex: 1 1 0; min-width: 0; }
+  .export-download-row > .btn { flex: none; }
+}
