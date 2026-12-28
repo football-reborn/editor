@@ -1,14 +1,14 @@
-// The Person section of a person's record: the six names, born and died, nationality, other nationalities, the three profile
-// switches and the appearance fields. Every control carries its JSON Pointer in data-pointer.
+// The Person section of a person's record: the three profile switches, the six names, born and died, nationality, other
+// nationalities and the appearance fields. Every control carries its JSON Pointer in data-pointer.
 import { useState } from 'react'
 
 import { APPEARANCE } from '../../app/schema-values.ts'
 import {
-  addOtherNationality, appearanceOf, bornOf, firstClubId, otherNationalitiesOf, removeOtherNationality,
+  addOtherNationality, appearanceOf, bornOf, otherNationalitiesOf, removeOtherNationality,
   setAppearanceField, setProfile,
 } from '../../app/person-edit.ts'
 import { smallestProfile, type ProfileKind } from '../../app/new-person.ts'
-import type { ClubHead, Doc } from '../../core/types.ts'
+import type { Doc } from '../../core/types.ts'
 import { int, isDoc, text, type Path } from '../../core/values.ts'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
 import { CountryField } from '../../components/CountryField.tsx'
@@ -28,11 +28,10 @@ const appearanceLabel = (field: keyof typeof APPEARANCE, value: string): string 
     ? t(`appearance.colour.${value}` as Key)
     : t(`appearance.${field}.${value}` as Key)
 
-export function PersonSection({ doc, change, almanacYear, clubs, displayName }: {
+export function PersonSection({ doc, change, almanacYear, displayName }: {
   doc: Doc
   change: (path: Path, value: unknown) => void
   almanacYear: number
-  clubs: readonly ClubHead[]
   displayName: string
 }) {
   const [removing, setRemoving] = useState<ProfileKind | null>(null)
@@ -74,10 +73,23 @@ export function PersonSection({ doc, change, almanacYear, clubs, displayName }: 
       setRemoving(kind)
       return
     }
-    change([kind], smallestProfile(kind, { born: bornOf(doc), almanacYear, mainClub: firstClubId(clubs) }))
+    change([kind], smallestProfile(kind, { born: bornOf(doc), almanacYear, mainClub: '' }))
   }
   return (
     <div className="flex flex-col gap-4">
+      <Panel title={t('person.panel.profiles')} id="person-profiles">
+        <div className="chips fields-span" role="group" aria-labelledby="person-profiles-h">
+          {PROFILES.map((kind) => {
+            const on = isDoc(doc[kind])
+            return (
+              <button
+                key={kind} type="button" role="switch" aria-checked={on} className="btn chip"
+                data-pointer={`/${kind}`} data-testid={`switch-profile-${kind}`} onClick={() => toggleProfile(kind)}
+              >{t(`profile.${kind}` as Key)}</button>
+            )
+          })}
+        </div>
+      </Panel>
       <Panel title={t('person.panel.names')} id="person-names">
         {nameField('known', t('person.name.known'), false)}
         {nameField('given', t('person.name.given'), true)}
@@ -121,19 +133,6 @@ export function PersonSection({ doc, change, almanacYear, clubs, displayName }: 
           key={nationalities.length} label={t('person.add-nationality')} value="" pointer="/otherNationalities"
           onChange={addNationality}
         />
-      </Panel>
-      <Panel title={t('person.panel.profiles')} id="person-profiles">
-        <div className="chips fields-span" role="group" aria-labelledby="person-profiles-h">
-          {PROFILES.map((kind) => {
-            const on = isDoc(doc[kind])
-            return (
-              <button
-                key={kind} type="button" role="switch" aria-checked={on} className="btn chip"
-                data-pointer={`/${kind}`} data-testid={`switch-profile-${kind}`} onClick={() => toggleProfile(kind)}
-              >{t(`profile.${kind}` as Key)}</button>
-            )
-          })}
-        </div>
       </Panel>
       <Panel title={t('person.panel.appearance')} id="person-appearance">
         <NumberField

@@ -261,7 +261,6 @@ export const en = {
   'new-person.born': 'Born',
   'new-person.born-hint': 'Year or date',
   'new-person.nationality': 'Nationality',
-  'new-person.profile': 'Profile',
   'new-person.role': 'Role',
   'new-person.position': 'Main position',
   'new-person.club': 'Main club',
@@ -270,7 +269,6 @@ export const en = {
   'new-person.born-required': 'Give the year or date of birth.',
   'new-person.born-format': 'Write a year or date such as 1990 or 1990-03-14.',
   'new-person.nationality-required': 'Choose a nationality.',
-  'new-person.club-required': 'Choose a club in the DNA bank.',
   'new-person.failed': 'The person could not be created.',
   'new-person.create': 'Create',
 

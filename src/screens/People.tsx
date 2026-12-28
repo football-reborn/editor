@@ -67,17 +67,7 @@ export function People() {
   const setScroll = usePeopleView((s) => s.setScroll)
   const deferredQuery = useDeferredValue(filters.query)
   const [newOpen, setNewOpen] = useState(false)
-  const [almanacYear, setAlmanacYear] = useState(() => new Date().getFullYear())
   const scrollerRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    let live = true
-    void getStore().then((store) => store.manifest(key)).then((manifest) => {
-      const year = manifest && typeof manifest.year === 'number' && Number.isInteger(manifest.year) ? manifest.year : null
-      if (live && year !== null) setAlmanacYear(year)
-    }).catch(() => {})
-    return () => { live = false }
-  }, [key])
 
   useEffect(() => {
     if (!wide) return
@@ -236,7 +226,7 @@ export function People() {
       </div>
       {newOpen && (
         <NewPersonDialog
-          almanacKey={key} clubs={clubs} takenIds={people.map((p) => p.id)} almanacYear={almanacYear}
+          almanacKey={key} takenIds={people.map((p) => p.id)}
           onClose={() => setNewOpen(false)}
         />
       )}

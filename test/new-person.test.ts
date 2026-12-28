@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { validateFiles } from '../src/core/format.ts'
 import type { Doc } from '../src/core/types.ts'
 import {
-  bornProblem, bornYear, defaultAttributes, idRuleProblem, newPersonDoc, primeYearFor, proposePersonId,
+  bornProblem, bornYear, defaultAttributes, defaultPlayerBlock, idRuleProblem, newPersonDoc, primeYearFor, proposePersonId, smallestProfile,
 } from '../src/app/new-person.ts'
 import { ATTRIBUTES } from '../src/app/schema-values.ts'
 
@@ -13,10 +13,11 @@ const club: Doc = { name: 'Harbour Town', country: 'ENG', founded: '1900' }
 const clubId = 'harbour-town-1900'
 
 test('a new player validates beside its club and has the default ratings', () => {
-  const doc = newPersonDoc({
-    known: 'Test Person', born: '1990-03-14', nationality: 'ENG', profile: 'player',
-    role: 'forward', mainPosition: 'CFW', mainClub: clubId,
-  }, 2024)
+  const born = '1990-03-14'
+  const doc: Doc = {
+    ...newPersonDoc({ known: ' Test Person ', born, nationality: 'ENG' }),
+    player: smallestProfile('player', { born, almanacYear: 2024, mainClub: clubId }),
+  }
   const player = doc.player as Doc
   assert.equal(player.foot, 'right')
   assert.equal(player.stature, 128)
@@ -38,11 +39,9 @@ test('a new player validates beside its club and has the default ratings', () =>
 })
 
 test('a goalkeeper has 100 in goalkeeping and only GK as the main position', () => {
-  const doc = newPersonDoc({
-    known: 'Keeper Test', born: '1995', nationality: 'ENG', profile: 'player',
-    role: 'goalkeeper', mainPosition: 'CFW', mainClub: clubId,
-  }, 2024)
-  const player = doc.player as Doc
+  const player = defaultPlayerBlock({
+    born: '1995', almanacYear: 2024, mainClub: clubId, role: 'goalkeeper', mainPosition: 'CFW',
+  })
   assert.equal(player.mainPosition, 'GK')
   const goalkeeping = (player.attributes as Doc).goalkeeping as Doc
   assert.equal(goalkeeping.reflexes, 100)
@@ -51,20 +50,21 @@ test('a goalkeeper has 100 in goalkeeping and only GK as the main position', () 
   assert.equal(outfield.reflexes, 7)
 })
 
-test('coach and referee documents are the smallest valid documents', () => {
-  const coach = newPersonDoc({ known: 'Coach Test', born: '1970', nationality: 'ENG', profile: 'coach' }, 2024)
+test('a new person holds no profile, and can then hold more than one', () => {
+  const person = newPersonDoc({ known: 'Coach Test', born: '1970', nationality: 'ENG' })
+  assert.deepEqual(person, { name: { known: 'Coach Test' }, born: '1970', nationality: 'ENG' })
+  const input = { born: '1970', almanacYear: 2024, mainClub: clubId }
+  const refusals = (doc: Doc, clubs = new Map([[clubId, club]])) =>
+    validateFiles({ manifest, people: new Map([['coach-test-1970', doc]]), clubs, nations: new Map() }, { build: false }).refusals
+  assert.deepEqual(refusals(person, new Map()).map((r) => r.code), ['profile'])
+  const coach = { ...person, coach: smallestProfile('coach', input) }
   assert.deepEqual(coach.coach, { stature: 128 })
-  const referee = newPersonDoc({ known: 'Referee Test', born: '1980', nationality: 'ENG', profile: 'referee' }, 2024)
-  assert.deepEqual(referee.referee, {})
-  for (const [id, doc] of [['coach-test-1970', coach], ['referee-test-1980', referee]] as const) {
-    const { refusals } = validateFiles({
-      manifest,
-      people: new Map([[id, doc]]),
-      clubs: new Map(),
-      nations: new Map(),
-    }, { build: false })
-    assert.deepEqual(refusals, [], id)
-  }
+  assert.deepEqual(refusals(coach, new Map()), [])
+  assert.deepEqual(refusals({ ...person, referee: smallestProfile('referee', input) }, new Map()), [])
+  assert.deepEqual(refusals({ ...coach, player: smallestProfile('player', input) }), [])
+  // switched on in the record, a player profile has no club yet and the one issue points at that field
+  const noClub = refusals({ ...person, player: smallestProfile('player', { ...input, mainClub: '' }) }, new Map())
+  assert.deepEqual(noClub.map((r) => r.pointer), ['/player/mainClub'])
 })
 
 test('prime year is birth + 27, capped by the almanac year and at least birth + 14', () => {

@@ -69,11 +69,6 @@ export function profilesOf(doc: Doc): ProfileKind[] {
   return out
 }
 
-/** The first club id of a list of clubs, or '' when there is none. */
-export function firstClubId(clubs: readonly { id: string }[]): string {
-  return clubs[0]?.id ?? ''
-}
-
 /** Reads a person's age-relevant birth year from its born value. */
 export function bornOf(doc: Doc): string {
   return text(doc.born) ?? ''

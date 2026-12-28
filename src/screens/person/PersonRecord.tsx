@@ -292,7 +292,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
       </div>
 
       {section === 'person' && (
-        <PersonSection key={id} doc={doc} change={change} almanacYear={almanacYear} clubs={clubs} displayName={displayName} />
+        <PersonSection key={id} doc={doc} change={change} almanacYear={almanacYear} displayName={displayName} />
       )}
       {section === 'player' && <PlayerSection key={id} doc={doc} change={change} clubs={clubs} />}
       {section === 'ratings' && <RatingsSection key={id} doc={doc} change={change} at={focusAt} />}

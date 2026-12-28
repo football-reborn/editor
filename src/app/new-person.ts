@@ -58,7 +58,7 @@ export function defaultAttributes(role: string): Doc {
   return out
 }
 
-/** The smallest valid player block. */
+/** The smallest valid player block; with no main club given, the field is left out for the record to ask. */
 export function defaultPlayerBlock(input: {
   born: string
   almanacYear: number
@@ -79,7 +79,7 @@ export function defaultPlayerBlock(input: {
     foot: DEFAULT_FOOT,
     stature: DEFAULT_STATURE,
     primeYear: primeYearFor(year ?? 0, input.almanacYear),
-    mainClub: input.mainClub,
+    ...(input.mainClub === '' ? {} : { mainClub: input.mainClub }),
     attributes: defaultAttributes(role),
   }
 }
@@ -98,34 +98,14 @@ export interface NewPersonInput {
   known: string
   born: string
   nationality: string
-  profile: ProfileKind
-  role?: string
-  mainPosition?: string
-  mainClub?: string
 }
 
-/** The smallest valid document of a new person. */
-export function newPersonDoc(input: NewPersonInput, almanacYear: number): Doc {
-  const doc: Doc = {
-    name: { known: input.known.trim() },
-    born: input.born.trim(),
-    nationality: input.nationality.trim(),
-  }
-  if (input.profile === 'player') {
-    doc.player = defaultPlayerBlock({
-      born: doc.born as string,
-      almanacYear,
-      mainClub: input.mainClub ?? '',
-      role: input.role,
-      mainPosition: input.mainPosition,
-    })
-  } else if (input.profile === 'coach') {
-    doc.coach = defaultCoachBlock()
-  } else {
-    doc.referee = {}
-  }
-  return doc
-}
+/** A new person's document: who they are. The profiles are added on the record. */
+export const newPersonDoc = (input: NewPersonInput): Doc => ({
+  name: { known: input.known.trim() },
+  born: input.born.trim(),
+  nationality: input.nationality.trim(),
+})
 
 /** The id a new person proposes from the name and birth year, avoiding taken ids. */
 export function proposePersonId(known: string, born: string, taken: (id: string) => boolean): string {
