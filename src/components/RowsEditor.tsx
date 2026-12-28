@@ -1,10 +1,12 @@
-// RowsEditor: editable rows with add, remove, move up and move down. A row is a small grid on wide screens and a stacked card on
-// the phone. With a summary each row starts closed on one line and opens on a tap or when a pointer into it is focused; without
-// one the rows stay open.
-import { useEffect, useState, type ReactNode } from 'react'
+// RowsEditor: editable rows with add, remove with undo, move up and move down. A row is a small grid on wide screens and a
+// stacked card on the phone. With a summary each row starts closed on one line and opens on a tap or when a pointer into it
+// is focused; without one the rows stay open.
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 
 import { ROW_FOCUS_EVENT, rowIndexForPointer } from '../app/row-summaries.ts'
 import { t } from '../i18n/t.ts'
+
+interface Removed<T> { index: number; row: T; open: boolean }
 
 export function RowsEditor<T extends Record<string, unknown>>({ label, rows, onChange, newRow, renderRow, addLabel, emptyText, pointer, summary }: {
   label: string
@@ -18,6 +20,7 @@ export function RowsEditor<T extends Record<string, unknown>>({ label, rows, onC
   summary?: (row: T, index: number) => string
 }) {
   const [open, setOpen] = useState<Set<number>>(() => new Set())
+  const [removed, setRemoved] = useState<Removed<T> | null>(null)
   const collapsible = summary !== undefined
 
   useEffect(() => {
@@ -55,6 +58,7 @@ export function RowsEditor<T extends Record<string, unknown>>({ label, rows, onC
 
   const move = (from: number, to: number) => {
     if (to < 0 || to >= rows.length) return
+    setRemoved(null)
     const next = rows.slice()
     const item = next[from]!
     next[from] = next[to]!
@@ -71,6 +75,9 @@ export function RowsEditor<T extends Record<string, unknown>>({ label, rows, onC
     onChange(next)
   }
   const remove = (index: number) => {
+    const row = rows[index]
+    if (row === undefined) return
+    setRemoved({ index, row, open: open.has(index) })
     setOpen((prev) => {
       const next = new Set<number>()
       for (const value of prev) {
@@ -81,7 +88,22 @@ export function RowsEditor<T extends Record<string, unknown>>({ label, rows, onC
     })
     onChange(rows.filter((_, i) => i !== index))
   }
+  const undo = () => {
+    if (removed === null) return
+    const index = Math.max(0, Math.min(removed.index, rows.length))
+    const next = rows.slice()
+    next.splice(index, 0, removed.row)
+    setOpen((prev) => {
+      const updated = new Set<number>()
+      for (const value of prev) updated.add(value >= index ? value + 1 : value)
+      if (removed.open) updated.add(index)
+      return updated
+    })
+    setRemoved(null)
+    onChange(next)
+  }
   const setInRow = (index: number, key: string, value: unknown) => {
+    setRemoved(null)
     const next = rows.slice()
     const row = { ...next[index] } as Record<string, unknown>
     if (value === undefined) delete row[key]
@@ -90,65 +112,84 @@ export function RowsEditor<T extends Record<string, unknown>>({ label, rows, onC
     onChange(next)
   }
   const replaceRow = (index: number, row: T) => {
+    setRemoved(null)
     const next = rows.slice()
     next[index] = row
     onChange(next)
   }
   const add = () => {
+    setRemoved(null)
     setOpen((prev) => new Set(prev).add(rows.length))
     onChange([...rows, newRow()])
   }
+  const removedAt = removed === null ? -1 : Math.min(removed.index, rows.length)
+  const placeholder = removed === null ? null : (
+    <li className="panel rows-editor-item rows-editor-removed" data-testid="row-removed">
+      <div className="rows-editor-removed-row">
+        <span className="t-label text-muted">{t('rows.removed')}</span>
+        <button type="button" className="btn btn-back" data-testid="btn-row-undo" onClick={undo}>{t('rows.undo')}</button>
+      </div>
+    </li>
+  )
   return (
     <section className="flex flex-col gap-2" data-testid="rows-editor">
       <h3 className="t-label m-0 text-muted">{label}</h3>
-      {rows.length === 0 && <p className="t-note m-0 text-muted">{emptyText ?? t('rows.empty')}</p>}
-      {rows.length > 0 && (
+      {rows.length === 0 && removed === null && <p className="t-note m-0 text-muted">{emptyText ?? t('rows.empty')}</p>}
+      {(rows.length > 0 || removed !== null) && (
         <ol className="rows-editor m-0 flex list-none flex-col gap-2 p-0">
           {rows.map((row, index) => {
             const isOpen = summary === undefined || open.has(index)
             return (
-              <li key={index} className="panel rows-editor-item" data-testid={`row-${index}`}>
-                {summary !== undefined && (
-                  <button
-                    type="button" className="rows-editor-open" data-testid={`btn-row-open-${index}`}
-                    data-pointer={pointer === undefined ? undefined : `${pointer}/${index}`}
-                    aria-expanded={isOpen} onClick={() => toggle(index)}
-                  >
-                    <span className="rows-editor-summary">{summary(row, index)}</span>
-                  </button>
-                )}
-                {isOpen && (
-                  <>
-                    <div className="rows-editor-row fields-grid" role="group" aria-label={t('rows.row', { n: index + 1 })}>
-                      {renderRow(
-                        row,
-                        (key, value) => setInRow(index, key, value),
-                        index,
-                        (nextRow) => replaceRow(index, nextRow),
-                      )}
-                    </div>
-                    <div className="rows-editor-keys">
-                      <button
-                        type="button" className="btn btn-back" data-testid={`btn-row-up-${index}`}
-                        data-pointer={pointer === undefined ? undefined : `${pointer}/${index}`}
-                        disabled={index === 0} onClick={() => move(index, index - 1)}
-                      >{t('rows.up')}</button>
-                      <button
-                        type="button" className="btn btn-back" data-testid={`btn-row-down-${index}`}
-                        data-pointer={pointer === undefined ? undefined : `${pointer}/${index}`}
-                        disabled={index === rows.length - 1} onClick={() => move(index, index + 1)}
-                      >{t('rows.down')}</button>
-                      <button
-                        type="button" className="btn btn-back" data-testid={`btn-row-remove-${index}`}
-                        data-pointer={pointer === undefined ? undefined : `${pointer}/${index}`}
-                        onClick={() => remove(index)}
-                      >{t('rows.remove')}</button>
-                    </div>
-                  </>
-                )}
-              </li>
+              <Fragment key={index}>
+                {removedAt === index && placeholder}
+                <li className="panel rows-editor-item" data-testid={`row-${index}`}>
+                  {summary !== undefined && (
+                    <button
+                      type="button" className="rows-editor-open" data-testid={`btn-row-open-${index}`}
+                      data-pointer={pointer === undefined ? undefined : `${pointer}/${index}`}
+                      aria-expanded={isOpen} onClick={() => toggle(index)}
+                    >
+                      <span className="rows-editor-summary">{summary(row, index)}</span>
+                    </button>
+                  )}
+                  {isOpen && (
+                    <>
+                      <div className="rows-editor-row fields-grid" role="group" aria-label={t('rows.row', { n: index + 1 })}>
+                        {renderRow(
+                          row,
+                          (key, value) => setInRow(index, key, value),
+                          index,
+                          (nextRow) => replaceRow(index, nextRow),
+                        )}
+                      </div>
+                      <div className="rows-editor-keys">
+                        {rows.length >= 2 && (
+                          <>
+                            <button
+                              type="button" className="btn btn-back" data-testid={`btn-row-up-${index}`}
+                              data-pointer={pointer === undefined ? undefined : `${pointer}/${index}`}
+                              disabled={index === 0} onClick={() => move(index, index - 1)}
+                            >{t('rows.up')}</button>
+                            <button
+                              type="button" className="btn btn-back" data-testid={`btn-row-down-${index}`}
+                              data-pointer={pointer === undefined ? undefined : `${pointer}/${index}`}
+                              disabled={index === rows.length - 1} onClick={() => move(index, index + 1)}
+                            >{t('rows.down')}</button>
+                          </>
+                        )}
+                        <button
+                          type="button" className="btn btn-back" data-testid={`btn-row-remove-${index}`}
+                          data-pointer={pointer === undefined ? undefined : `${pointer}/${index}`}
+                          onClick={() => remove(index)}
+                        >{t('rows.remove')}</button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              </Fragment>
             )
           })}
+          {removedAt === rows.length && placeholder}
         </ol>
       )}
       <div>

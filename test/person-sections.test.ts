@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {
   addOtherFormation, addTrophyToTeam, categoryMeanRating, categoryRatingOf, changePlayerRole, hasTrophy, meanRating,
   nextCareerRow, nextSeason, otherFormationsOf, otherPositionsOf, removeOtherFormation, setAllAttributes, setAttribute,
-  setCategoryRating, setOptional, setOtherPosition, teamFolderOf, trophiesOfTeam, unknownFieldsOf,
+  setCategoryRating, setOptional, setOtherPosition, setTeamChoice, teamFolderOf, trophiesOfTeam, unknownFieldsOf,
 } from '../src/app/person-edit.ts'
 import type { Doc } from '../src/core/types.ts'
 
@@ -27,14 +27,21 @@ test('changing role to or from goalkeeper adjusts the main position in the same 
   assert.equal(forward.mainPosition, 'CDF')
 })
 
-test('a new career row proposes the season after the last and the same club', () => {
+test('a new career row proposes the season after the last with an empty club', () => {
   assert.equal(nextSeason('1998'), '1999')
   assert.equal(nextSeason('1998/99'), '1999/00')
   assert.equal(nextSeason('1999/00'), '2000/01')
   assert.equal(nextSeason('nope'), '')
-  assert.deepEqual(nextCareerRow([{ season: '1998/99', club: 'club-a' }], 'club-b'), { season: '1999/00', club: 'club-a' })
-  assert.deepEqual(nextCareerRow([{ season: '2001', clubName: 'Outside FC' }], 'club-b'), { season: '2002', clubName: 'Outside FC' })
-  assert.deepEqual(nextCareerRow([], 'club-b', '2024'), { season: '2024', club: 'club-b' })
+  assert.deepEqual(nextCareerRow([{ season: '1998/99', club: 'club-a' }], 'club-b'), { season: '1999/00' })
+  assert.deepEqual(nextCareerRow([{ season: '2001', clubName: 'Outside FC' }], 'club-b'), { season: '2002' })
+  assert.deepEqual(nextCareerRow([], 'club-b', '2024'), { season: '2024' })
+})
+
+test('a team choice sets one key and removes the other', () => {
+  assert.deepEqual(setTeamChoice({ season: '2020', clubName: 'Outside FC' }, 'club', 'club-a'), { season: '2020', club: 'club-a' })
+  assert.deepEqual(setTeamChoice({ season: '2020', club: 'club-a' }, 'clubName', 'Outside FC'), { season: '2020', clubName: 'Outside FC' })
+  assert.deepEqual(setTeamChoice({ from: 2004, team: 'ENG' }, 'teamName', 'Island XI'), { from: 2004, teamName: 'Island XI' })
+  assert.deepEqual(setTeamChoice({ from: 2004, team: 'ENG' }, 'team', ''), { from: 2004 })
 })
 
 test('trophies of a team and adding one to its file', () => {

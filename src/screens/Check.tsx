@@ -2,6 +2,7 @@
 // in a VirtualList and the notes under them, then the counts and the six world sizes.
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { issueText } from '../app/issue-text.ts'
 import { currentScreen, useNav } from '../app/screens.ts'
 import type { Refusal, Role, SizeReport, WorldSize } from '../core/format.ts'
 import { Spinner } from '../components/Spinner.tsx'
@@ -57,12 +58,12 @@ function ProblemRow({ refusal, place, onOpen, testId }: {
   testId: string
 }) {
   const detail = [refusal.message, `${refusal.file}${refusal.pointer}`].filter((part) => part !== '').join(' · ')
+  const { where, text } = issueText({ code: refusal.code, pointer: refusal.pointer, kind: place.folder ?? undefined })
   const body = (
     <>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1" title={detail}>
         <span className="block truncate font-semibold" data-testid={`${testId}-name`}>{place.name}</span>
-        <span className="block truncate" data-testid={`${testId}-title`}>{refusalTitle(refusal.code)}</span>
-        <span className="t-note block truncate text-muted" data-testid={`${testId}-detail`} title={detail}>{detail}</span>
+        <span className="block truncate" data-testid={`${testId}-title`}>{`${where}: ${text}`}</span>
       </span>
     </>
   )
@@ -209,11 +210,11 @@ export function Check() {
               {shown.notes.map((note, index) => {
                 const place = placeOf(note.file, note.pointer)
                 const detail = [note.message, `${note.file}${note.pointer}`].filter((part) => part !== '').join(' · ')
+                const { where, text } = issueText({ code: 'unknown-field', pointer: note.pointer, kind: place.folder ?? undefined })
                 const body = (
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1" title={detail}>
                     <span className="block truncate font-semibold" data-testid={`check-note-${index}-name`}>{place.name}</span>
-                    <span className="block truncate" data-testid={`check-note-${index}-title`}>{t('check.note')}</span>
-                    <span className="t-note block truncate text-muted" data-testid={`check-note-${index}-detail`} title={detail}>{detail}</span>
+                    <span className="block truncate" data-testid={`check-note-${index}-title`}>{`${where}: ${text}`}</span>
                   </span>
                 )
                 return (

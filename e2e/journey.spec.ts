@@ -80,6 +80,10 @@ test('a new almanac, a club, a player, the check and the same zip twice', async 
   const season = page.locator('[data-pointer="/player/career/0/season"]')
   await expect(season).toBeVisible()
   await season.fill('2020/21')
+  const careerClub = page.locator('input[data-pointer="/player/career/0/club"]')
+  await expect(careerClub).toHaveValue('')
+  await careerClub.fill(clubId)
+  await careerClub.press('Tab')
   await expectSaved(page, 'person-state')
   await expectNoSideScroll(page)
 

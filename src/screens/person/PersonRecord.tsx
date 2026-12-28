@@ -12,6 +12,7 @@ import type { Refusal } from '../../core/format.ts'
 import type { Doc } from '../../core/types.ts'
 import { int, isDoc, text, type Path } from '../../core/values.ts'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
+import { RecordIssues, RecordIssuesProvider } from '../../components/RecordIssues.tsx'
 import { Icon } from '../../components/Icon.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
 import { Spinner } from '../../components/Spinner.tsx'
@@ -220,7 +221,8 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
   }
 
   return (
-    <div className="flex flex-col gap-4" data-testid="person-record" data-id={id}>
+    <RecordIssuesProvider issues={issues} kind="people">
+      <div className="flex flex-col gap-4" data-testid="person-record" data-id={id}>
       <section className="person-head panel" data-testid="person-head" data-person-head="" tabIndex={-1} aria-labelledby="person-head-name">
         <div className="person-head-top">
           {!wide && (
@@ -259,24 +261,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
         {actionError && <p role="alert" className="m-0 text-danger" data-testid="person-action-error">{actionError}</p>}
       </section>
 
-      {issues.length > 0 && (
-        <section aria-labelledby="person-issues-title" data-testid="person-issues">
-          <h3 id="person-issues-title" className="t-label m-0 mb-1 text-muted">{t('person.issues')}</h3>
-          <ul className="rows m-0 list-none p-0">
-            {issues.map((refusal, i) => (
-              <li key={`${refusal.code}-${refusal.pointer}-${i}`}>
-                <button
-                  type="button" className="row-btn issue-btn" data-testid={`issue-${i}`} data-issue-pointer={refusal.pointer}
-                  onClick={() => openIssue(refusal)}
-                >
-                  <span className="min-w-0 flex-1">{t(`issue.${refusal.code}` as Key)}</span>
-                  <span className="t-data text-muted">{refusal.pointer || '/'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <RecordIssues issues={issues} kind="people" testId="person-issues" onOpen={openIssue} />
 
       <div role="tablist" className="person-tabs" aria-label={t('person.sections')} data-testid="person-sections">
         {PERSON_SECTIONS.filter((s) => sectionPresent(s.id, doc)).map((s) => {
@@ -351,6 +336,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
           onConfirm={() => { void remove() }} onCancel={() => setDeleteOpen(false)}
         />
       )}
-    </div>
+      </div>
+    </RecordIssuesProvider>
   )
 }

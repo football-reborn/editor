@@ -26,6 +26,7 @@ export function HonoursSection({ doc, change, almanacKey, clubs }: {
       />
       <RowsEditor<Doc>
         label={t('person.panel.awards')} rows={awards} pointer="/player/awards" addLabel={t('person.awards.add')}
+        emptyText={t('person.awards.empty')}
         summary={(row) => awardSummary(row)}
         newRow={() => ({})}
         onChange={(next) => change(['player', 'awards'], next.length === 0 ? undefined : next)}

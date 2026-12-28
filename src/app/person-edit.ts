@@ -215,18 +215,20 @@ export function nextSeason(season: string): string {
   return `${next}/${String((next + 1) % 100).padStart(2, '0')}`
 }
 
-/** A new career row after the last: the season after its own and the same club or free name. */
-export function nextCareerRow(rows: readonly Doc[], fallbackClub: string, fallbackSeason = ''): Doc {
+/** Sets a row's team key and removes its alternative: club/clubName or team/teamName; an empty value leaves both out. */
+export function setTeamChoice(row: Doc, key: 'club' | 'clubName' | 'team' | 'teamName', value: string): Doc {
+  const other = key === 'club' ? 'clubName' : key === 'clubName' ? 'club' : key === 'team' ? 'teamName' : 'team'
+  const next: Doc = { ...row }
+  delete next[other]
+  if (value === '') delete next[key]
+  else next[key] = value
+  return next
+}
+
+/** A new career row after the last: the season after its own, with an empty club to fill in. */
+export function nextCareerRow(rows: readonly Doc[], _fallbackClub = '', fallbackSeason = ''): Doc {
   const last = rows.length > 0 ? rows[rows.length - 1]! : null
-  const row: Doc = { season: last ? nextSeason(text(last.season) ?? '') : fallbackSeason }
-  if (last) {
-    const club = text(last.club)
-    const clubName = text(last.clubName)
-    if (club !== null && club !== '') row.club = club
-    else if (clubName !== null && clubName !== '') row.clubName = clubName
-    else if (fallbackClub !== '') row.club = fallbackClub
-  } else if (fallbackClub !== '') row.club = fallbackClub
-  return row
+  return { season: last ? nextSeason(text(last.season) ?? '') : fallbackSeason }
 }
 
 /** One trophy of a team's file. */

@@ -1,7 +1,9 @@
 // The Coach section of a person's record: stature, formation and other formations, the ten characteristics as segmented
-// choices with not set, the spells and the honours won as coach.
+// choices, the teams coached and the honours won as coach.
+import { useEffect, useState } from 'react'
+
 import {
-  addOtherFormation, otherFormationsOf, removeOtherFormation,
+  addOtherFormation, otherFormationsOf, removeOtherFormation, setTeamChoice,
 } from '../../app/person-edit.ts'
 import { spellSummary } from '../../app/row-summaries.ts'
 import { COACH_SLIDERS, COACH_TRAITS, FORMATIONS } from '../../app/schema-values.ts'
@@ -15,7 +17,6 @@ import { RatingField } from '../../components/RatingField.tsx'
 import { RowsEditor } from '../../components/RowsEditor.tsx'
 import { SelectField } from '../../components/SelectField.tsx'
 import { SliderControl } from '../../components/SliderControl.tsx'
-import { TextField } from '../../components/TextField.tsx'
 import type { Key } from '../../i18n/en.ts'
 import { t } from '../../i18n/t.ts'
 import { Panel } from '../almanac-parts.tsx'
@@ -33,49 +34,44 @@ function SpellRow({ row, index, clubs, set, replace }: {
 }) {
   const base = `/coach/spells/${index}`
   const team = text(row.team) ?? ''
-  const free = Object.hasOwn(row, 'teamName') || !Object.hasOwn(row, 'team')
-  const kind = free ? 'free' : NATION.test(team) ? 'nation' : 'club'
-  const switchKind = (nextKind: string) => {
-    const next: Doc = { ...row }
-    if (nextKind === 'free') {
-      delete next.team
-      if (!Object.hasOwn(next, 'teamName')) next.teamName = ''
-    } else if (nextKind === 'nation') {
-      delete next.teamName
-      next.team = NATION.test(team) ? team : ''
-    } else {
-      delete next.teamName
-      next.team = team !== '' && !NATION.test(team) ? team : ''
+  const teamName = text(row.teamName) ?? ''
+  const [kind, setKind] = useState<'club' | 'nation'>(() => (NATION.test(team) ? 'nation' : 'club'))
+  useEffect(() => {
+    if (team !== '') setKind(NATION.test(team) ? 'nation' : 'club')
+  }, [team])
+  const pointer = teamName !== '' && team === '' ? `${base}/teamName` : `${base}/team`
+  const switchKind = (next: 'club' | 'nation') => {
+    if (next === kind) return
+    setKind(next)
+    if (team !== '' && ((next === 'nation') !== NATION.test(team))) {
+      const nextRow: Doc = { ...row }
+      delete nextRow.team
+      replace(nextRow)
     }
-    replace(next)
   }
   return (
     <>
-      <SelectField
-        label={t('person.coach.spell-kind')} value={kind} pointer={base}
-        options={[
-          { value: 'club', label: t('person.coach.spell-club') },
-          { value: 'nation', label: t('person.coach.spell-nation') },
-          { value: 'free', label: t('person.coach.spell-free') },
-        ]}
-        onChange={switchKind}
-      />
-      {kind === 'free' && (
-        <TextField
-          label={t('person.coach.team-name')} value={text(row.teamName) ?? ''} pointer={`${base}/teamName`}
-          onChange={(value) => set('teamName', value === '' ? undefined : value)}
-        />
-      )}
-      {kind === 'nation' && (
+      <div className="chips fields-span" role="group">
+        <button
+          type="button" className="btn chip" aria-pressed={kind === 'club'}
+          onClick={() => switchKind('club')}
+        >{t('picker.team.club')}</button>
+        <button
+          type="button" className="btn chip" aria-pressed={kind === 'nation'}
+          onClick={() => switchKind('nation')}
+        >{t('picker.team.nation')}</button>
+      </div>
+      {kind === 'nation' ? (
         <CountryField
-          label={t('person.coach.spell-team')} value={team} pointer={`${base}/team`}
-          onChange={(value) => set('team', value)}
+          label={t('person.coach.spell-team')} value={team} freeValue={teamName} pointer={pointer}
+          onChange={(value) => replace(setTeamChoice(row, 'team', value))}
+          onFree={(name) => replace(setTeamChoice(row, 'teamName', name))}
         />
-      )}
-      {kind === 'club' && (
+      ) : (
         <ClubField
-          label={t('person.coach.spell-team')} value={team} clubs={clubs} pointer={`${base}/team`}
-          onChange={(value) => set('team', value)}
+          label={t('person.coach.spell-team')} value={team} clubs={clubs} freeValue={teamName} pointer={pointer}
+          onChange={(value) => replace(setTeamChoice(row, 'team', value))}
+          onFree={(name) => replace(setTeamChoice(row, 'teamName', name))}
         />
       )}
       <div className="fields-pair">
@@ -135,6 +131,7 @@ export function CoachSection({ doc, change, almanacKey, clubs }: {
       <Panel title={t('person.panel.coach')} id="coach-general">
         <RatingField
           label={t('person.stature')} value={int(coach.stature) ?? 0} pointer="/coach/stature"
+          hint={t('person.coach.stature-hint')}
           onChange={(value) => change(['coach', 'stature'], value)}
         />
         <SelectField
@@ -171,10 +168,11 @@ export function CoachSection({ doc, change, almanacKey, clubs }: {
         />
       </Panel>
       <Panel title={t('person.panel.characteristics')} id="coach-characteristics">
+        <p className="t-note m-0 text-muted fields-span">{t('person.coach.sliders-hint')}</p>
         {COACH_SLIDERS.map((id) => (
           <SliderControl
-            key={id} id={id} value={int(characteristics?.[id]) ?? null} allowUnset
-            unsetLabel={t('appearance.unset')} pointer={`/coach/characteristics/${id}`}
+            key={id} id={id} value={int(characteristics?.[id]) ?? null}
+            pointer={`/coach/characteristics/${id}`}
             onChange={(level) => setCharacteristic(id, level)}
           />
         ))}
@@ -182,8 +180,7 @@ export function CoachSection({ doc, change, almanacKey, clubs }: {
           const label = t(`coach.char.${id}` as Key)
           return (
             <SliderControl
-              key={id} id={id} value={int(characteristics?.[id]) ?? null} levels={TRAIT_LEVELS} allowUnset
-              unsetLabel={t('appearance.unset')} label={label}
+              key={id} id={id} value={int(characteristics?.[id]) ?? null} levels={TRAIT_LEVELS} label={label}
               low={t(`coach.char.${id}.low` as Key)} high={t(`coach.char.${id}.high` as Key)}
               stepLabel={(level) => t('coach.step', { slider: label, level })}
               pointer={`/coach/characteristics/${id}`}
@@ -194,6 +191,7 @@ export function CoachSection({ doc, change, almanacKey, clubs }: {
       </Panel>
       <RowsEditor<Doc>
         label={t('person.coach.spells')} rows={spells} pointer="/coach/spells" addLabel={t('person.coach.add-spell')}
+        emptyText={t('person.coach.spells-empty')}
         summary={(row) => spellSummary(row, clubs)}
         newRow={() => ({})}
         onChange={(next) => change(['coach', 'spells'], next.length === 0 ? undefined : next)}

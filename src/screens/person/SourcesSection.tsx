@@ -21,6 +21,7 @@ export function SourcesSection({ doc, change }: {
     <div className="flex flex-col gap-4">
       <RowsEditor
         label={t('person.panel.sources')} rows={sources} pointer="/sources" addLabel={t('person.sources.add')}
+        emptyText={t('person.sources.empty')}
         newRow={() => ({ type: SOURCE_TYPES[SOURCE_TYPES.length - 1] ?? '' })}
         onChange={(next) => change(['sources'], next.length === 0 ? undefined : next)}
         renderRow={(row, set, index) => (
@@ -41,9 +42,11 @@ export function SourcesSection({ doc, change }: {
           </>
         )}
       />
-      <Panel title={t('person.panel.other')} id="sources-other">
-        <pre className="json-pre" data-testid="sources-json">{JSON.stringify(other, null, 2)}</pre>
-      </Panel>
+      {Object.keys(other).length > 0 && (
+        <Panel title={t('person.panel.other')} id="sources-other">
+          <pre className="json-pre" data-testid="sources-json">{JSON.stringify(other, null, 2)}</pre>
+        </Panel>
+      )}
     </div>
   )
 }

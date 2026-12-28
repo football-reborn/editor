@@ -38,6 +38,7 @@ test('a national career row shows the years, country, squad and caps', () => {
     nationalCareerSummary({ teamName: 'Island XI', squad: 'U21', from: 2006, caps: 1 }),
     '2006 · Island XI · U21 · 1 cap',
   )
+  assert.equal(nationalCareerSummary({ team: 'ENG', from: 2004, to: 2004, caps: 2 }), '2004 · England · 2 caps')
   assert.equal(nationalCareerSummary({}), 'New row')
 })
 

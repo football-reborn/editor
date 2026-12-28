@@ -90,7 +90,8 @@
 .person-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .person-chip { text-transform: none; letter-spacing: 0; }
 .person-chip-remove { padding: 0 4px; }
-.issue-btn { justify-content: space-between; }
+.issue-btn { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; text-align: left; }
+.issue-where { font-weight: 600; }
 
 /* the combobox pickers */
 .combobox { position: relative; }
@@ -117,6 +118,7 @@
 .rows-editor-row { align-items: end; }
 .rows-editor-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .rows-editor-keys .btn { padding-inline: calc(var(--slant) + 6px); }
+.rows-editor-removed-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .slider { display: grid; grid-template-columns: repeat(5, minmax(var(--touch-min), 1fr)); gap: 6px; }
 .slider-end { font-size: 10px; letter-spacing: 0.02em; }
 .slider-step { padding: 0; }
@@ -173,7 +175,6 @@
 .rating-group-bulk > :first-child { flex: 1 1 0; min-width: 0; }
 .rating-group-bulk .btn { flex: none; }
 .rating-attrs { display: flex; flex-direction: column; gap: 8px; }
-.slider-unset { grid-column: 1 / -1; }
 .check-field { display: flex; min-height: var(--touch-min); align-items: center; gap: 8px; cursor: pointer; }
 .check-box { width: 20px; height: 20px; flex: none; accent-color: var(--color-accent); }
 .json-pre { margin: 0; padding: 8px; border: 1px solid var(--color-line); background: var(--color-bg); color: var(--color-text);

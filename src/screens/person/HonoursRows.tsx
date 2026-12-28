@@ -1,17 +1,22 @@
 // The team honours rows of a player or a coach: the team, then its trophy chosen from the team's file, with a mark for a stored
 // honour the team no longer lists, and a control that adds a trophy to the team's file and picks it.
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 
 import { addTrophyToTeam, teamFolderOf, trophiesOfTeam, trophyId } from '../../app/person-edit.ts'
 import { honourSummary } from '../../app/row-summaries.ts'
+import { seasonProblem } from '../../app/trophy-edit.ts'
 import type { ClubHead, Doc } from '../../core/types.ts'
 import { text } from '../../core/values.ts'
 import { RowsEditor } from '../../components/RowsEditor.tsx'
 import { SelectField } from '../../components/SelectField.tsx'
 import { TeamField } from '../../components/TeamField.tsx'
 import { TextField } from '../../components/TextField.tsx'
+import { countryName } from '../../i18n/countries.ts'
 import { t } from '../../i18n/t.ts'
 import { getStore, useAlmanacs } from '../../stores/almanacs.ts'
+
+const NATION = /^[A-Z]{3}$/
+const ANOTHER = '__another__'
 
 interface HonoursRowProps {
   row: Doc
@@ -19,18 +24,23 @@ interface HonoursRowProps {
   base: string
   clubs: readonly ClubHead[]
   teamDoc: Doc | null
+  teamLoaded: boolean
+  otherCompetitions: readonly string[]
   loadTeam: (team: string) => Promise<Doc | null>
   addTrophy: (team: string, competition: string, season: string) => Promise<boolean>
   set: (key: string, value: unknown) => void
   replace: (row: Doc) => void
 }
 
-function HonoursRow({ row, index, base, clubs, teamDoc, loadTeam, addTrophy, set, replace }: HonoursRowProps) {
+function HonoursRow({ row, index, base, clubs, teamDoc, teamLoaded, otherCompetitions, loadTeam, addTrophy, set, replace }: HonoursRowProps) {
   const [competition, setCompetition] = useState('')
   const [season, setSeason] = useState('')
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [competitionError, setCompetitionError] = useState<string | undefined>(undefined)
+  const [seasonError, setSeasonError] = useState<string | undefined>(undefined)
+  const listId = `honours-competitions-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const team = text(row.team) ?? ''
   const current = { competition: text(row.competition) ?? '', season: text(row.season) ?? '' }
   const listed = trophiesOfTeam(teamDoc)
@@ -39,6 +49,11 @@ function HonoursRow({ row, index, base, clubs, teamDoc, loadTeam, addTrophy, set
   const combined = missing ? [...listed, current] : listed
   const currentId = stored ? trophyId(current) : ''
   const selected = combined.findIndex((trophy) => trophyId(trophy) === currentId)
+  const suggestions = [...new Set([...listed.map((trophy) => trophy.competition), ...otherCompetitions])]
+    .sort((a, b) => a.localeCompare(b))
+  const teamLabel = clubs.find((club) => club.id === team)?.name ?? (NATION.test(team) ? countryName(team) : team)
+  const hasTrophies = listed.length > 0
+  const showForm = team !== '' && teamLoaded && (!hasTrophies || adding)
   const options = [
     { value: '', label: t('person.honours.choose') },
     ...combined.map((trophy, i) => ({
@@ -47,8 +62,27 @@ function HonoursRow({ row, index, base, clubs, teamDoc, loadTeam, addTrophy, set
         ? t('person.honours.not-listed', { trophy: `${trophy.competition} · ${trophy.season}` })
         : `${trophy.competition} · ${trophy.season}`,
     })),
+    { value: ANOTHER, label: t('person.honours.another-trophy') },
   ]
+  useEffect(() => {
+    setAdding(false)
+    setCompetition('')
+    setSeason('')
+    setError(null)
+    setCompetitionError(undefined)
+    setSeasonError(undefined)
+  }, [team])
   const chooseTrophy = (value: string) => {
+    setError(null)
+    if (value === ANOTHER) {
+      setAdding(true)
+      setCompetition('')
+      setSeason('')
+      setCompetitionError(undefined)
+      setSeasonError(undefined)
+      return
+    }
+    setAdding(false)
     if (value === '') {
       const next: Doc = { ...row }
       delete next.competition
@@ -60,16 +94,23 @@ function HonoursRow({ row, index, base, clubs, teamDoc, loadTeam, addTrophy, set
     if (trophy) replace({ ...row, competition: trophy.competition, season: trophy.season })
   }
   const add = async () => {
-    if (team === '' || competition.trim() === '' || season.trim() === '' || busy) return
+    const comp = competition.trim()
+    const problem = seasonProblem(season)
+    const nextCompetitionError = comp === '' ? t('issue.fill') : undefined
+    const nextSeasonError = problem === null ? undefined
+      : problem === 'required' ? t('issue.fill') : t('issue.season')
+    setCompetitionError(nextCompetitionError)
+    setSeasonError(nextSeasonError)
+    if (nextCompetitionError !== undefined || nextSeasonError !== undefined || busy || team === '') return
     setBusy(true)
     setError(null)
     try {
-      const ok = await addTrophy(team, competition, season)
+      const ok = await addTrophy(team, comp, season.trim())
       if (!ok) {
         setError(t('person.honours.add-failed'))
         return
       }
-      replace({ ...row, team, competition: competition.trim(), season: season.trim() })
+      replace({ ...row, team, competition: comp, season: season.trim() })
       setCompetition('')
       setSeason('')
       setAdding(false)
@@ -88,33 +129,37 @@ function HonoursRow({ row, index, base, clubs, teamDoc, loadTeam, addTrophy, set
           if (value !== '') void loadTeam(value)
         }}
       />
-      <SelectField
-        label={t('person.honours.trophy')} value={selected >= 0 ? String(selected) : ''} pointer={`${base}/competition`}
-        options={options} onChange={chooseTrophy}
-      />
-      <div className="flex items-end">
-        <button
-          type="button" className="btn-text" data-testid={`btn-new-trophy-${index}`}
-          aria-expanded={adding} aria-controls={adding ? `honours-add-${index}` : undefined}
-          onClick={() => setAdding(!adding)}
-        >{t('person.honours.new-trophy')}</button>
-      </div>
-      {adding && (
+      {team !== '' && teamLoaded && hasTrophies && (
+        <SelectField
+          label={t('person.honours.trophy')}
+          value={adding ? ANOTHER : selected >= 0 ? String(selected) : ''}
+          pointer={`${base}/competition`} options={options} onChange={chooseTrophy}
+        />
+      )}
+      {showForm && (
         <div id={`honours-add-${index}`} className="honours-add fields-span">
+          {!hasTrophies && (
+            <p className="t-note m-0 text-muted">
+              {t('person.honours.no-trophies', { team: teamLabel })}
+            </p>
+          )}
           <div className="fields-grid">
             <TextField
               label={t('person.honours.competition')} value={competition} pointer={`${base}/competition`}
-              onChange={setCompetition}
+              list={listId} error={competitionError}
+              onChange={(value) => { setCompetition(value); setCompetitionError(undefined) }}
             />
             <TextField
               label={t('person.honours.season')} value={season} pointer={`${base}/season`}
-              onChange={setSeason}
+              placeholder="1998/99" hint={t('season.hint')} error={seasonError}
+              onChange={(value) => { setSeason(value); setSeasonError(undefined) }}
             />
           </div>
+          <datalist id={listId}>{suggestions.map((name) => <option key={name} value={name} />)}</datalist>
           <div>
             <button
               type="button" className="btn btn-back" data-pointer={`${base}/team`} data-testid={`btn-add-trophy-${index}`}
-              disabled={busy || team === '' || competition.trim() === '' || season.trim() === ''}
+              disabled={busy}
               onClick={() => { void add() }}
             >{t('person.honours.add-trophy')}</button>
           </div>
@@ -170,19 +215,32 @@ export function HonoursRows({ almanacKey, clubs, rows, onChange, pointer, label,
     }
     return true
   }
+  const otherCompetitions = (index: number): string[] => {
+    const seen = new Set<string>()
+    rows.forEach((row, i) => {
+      if (i === index) return
+      const name = text(row.competition)
+      if (name !== null && name !== '') seen.add(name)
+    })
+    return [...seen].sort((a, b) => a.localeCompare(b))
+  }
   return (
     <RowsEditor<Doc>
-      label={label} rows={rows} pointer={pointer} addLabel={addLabel}
+      label={label} rows={rows} pointer={pointer} addLabel={addLabel} emptyText={t('person.honours.empty')}
       summary={(row) => honourSummary(row, clubs)}
       newRow={() => ({})}
       onChange={onChange}
-      renderRow={(row, set, index, replace) => (
-        <HonoursRow
-          row={row} index={index} base={`${pointer}/${index}`} clubs={clubs}
-          teamDoc={teamDocs[text(row.team) ?? ''] ?? null}
-          loadTeam={loadTeam} addTrophy={addTrophy} set={set} replace={replace}
-        />
-      )}
+      renderRow={(row, set, index, replace) => {
+        const team = text(row.team) ?? ''
+        return (
+          <HonoursRow
+            row={row} index={index} base={`${pointer}/${index}`} clubs={clubs}
+            teamDoc={teamDocs[team] ?? null} teamLoaded={team === '' || Object.hasOwn(teamDocs, team)}
+            otherCompetitions={otherCompetitions(index)}
+            loadTeam={loadTeam} addTrophy={addTrophy} set={set} replace={replace}
+          />
+        )
+      }}
     />
   )
 }

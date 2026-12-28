@@ -9,6 +9,7 @@ import { requestRowOpen } from '../app/row-summaries.ts'
 import type { Refusal } from '../core/format.ts'
 import type { NationHead } from '../core/types.ts'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
+import { RecordIssues, RecordIssuesProvider } from '../components/RecordIssues.tsx'
 import { CountryField } from '../components/CountryField.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { Icon } from '../components/Icon.tsx'
@@ -212,7 +213,8 @@ function NationRecord({ almanacKey, id, at, wide, onBack }: {
     : t('nations.delete-text', { name: displayName })
 
   return (
-    <div className="flex flex-col gap-4" data-testid="nation-record" data-id={id}>
+    <RecordIssuesProvider issues={issues} kind="nations">
+      <div className="flex flex-col gap-4" data-testid="nation-record" data-id={id}>
       <section className="person-head panel" data-testid="nation-head" data-nation-head="" tabIndex={-1} aria-labelledby="nation-head-name">
         <div className="person-head-top">
           {!wide && (
@@ -243,24 +245,7 @@ function NationRecord({ almanacKey, id, at, wide, onBack }: {
         </div>
       </section>
 
-      {issues.length > 0 && (
-        <section aria-labelledby="nation-issues-title" data-testid="nation-issues">
-          <h3 id="nation-issues-title" className="t-label m-0 mb-1 text-muted">{t('person.issues')}</h3>
-          <ul className="rows m-0 list-none p-0">
-            {issues.map((refusal, i) => (
-              <li key={`${refusal.code}-${refusal.pointer}-${i}`}>
-                <button
-                  type="button" className="row-btn issue-btn" data-testid={`issue-${i}`} data-issue-pointer={refusal.pointer}
-                  onClick={() => openIssue(refusal)}
-                >
-                  <span className="min-w-0 flex-1">{t(`issue.${refusal.code}` as Key)}</span>
-                  <span className="t-data text-muted">{refusal.pointer || '/'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <RecordIssues issues={issues} kind="nations" testId="nation-issues" onOpen={openIssue} />
 
       <div role="tablist" className="person-tabs" aria-label={t('nations.sections')} data-testid="nation-sections">
         {NATION_SECTIONS.map((idOfSection) => {
@@ -301,7 +286,8 @@ function NationRecord({ almanacKey, id, at, wide, onBack }: {
           {deleteRefs !== null && <RefList almanacKey={almanacKey} refs={deleteRefs} />}
         </ConfirmDialog>
       )}
-    </div>
+      </div>
+    </RecordIssuesProvider>
   )
 }
 

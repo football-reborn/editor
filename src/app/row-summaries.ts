@@ -39,7 +39,7 @@ const teamName = (row: Doc, clubs: readonly ClubHead[]): string => {
 }
 
 const years = (from: number | null, to: number | null): string => {
-  if (from !== null && to !== null) return `${from}–${to}`
+  if (from !== null && to !== null) return from === to ? String(from) : `${from}–${to}`
   if (from !== null) return String(from)
   if (to !== null) return String(to)
   return ''
@@ -62,7 +62,7 @@ const counts = (values: readonly [number | null, (n: number) => string][]): stri
 const summaryOf = (parts: readonly string[]): string =>
   parts.length === 0 ? t('rows.new') : parts.filter((part) => part !== '').join(' · ')
 
-/** One line for a club career row: season, club, apps and goals, and Loan or Comeback when set. */
+/** One line for a club career row: season, club, apps and goals, and Loan or Back after retiring when set. */
 export function careerSummary(row: Doc, clubs: readonly ClubHead[]): string {
   const parts: string[] = []
   const season = text(row.season) ?? ''

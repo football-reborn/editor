@@ -9,13 +9,14 @@ import { CatValue } from './Stars.tsx'
 
 const clamp = clampRating
 
-export function RatingField({ label, value, onChange, id, disabled, pointer }: {
+export function RatingField({ label, value, onChange, id, disabled, pointer, hint }: {
   label: string
   value: number
   onChange: (value: number) => void
   id?: string
   disabled?: boolean
   pointer?: string
+  hint?: string
 }) {
   const auto = useId()
   const fieldId = id ?? auto
@@ -44,6 +45,7 @@ export function RatingField({ label, value, onChange, id, disabled, pointer }: {
         />
         <CatValue stars={starsOfRating(value)} testId={`${fieldId}-stars`} />
       </div>
+      {hint && <p className="t-note m-0 text-muted">{hint}</p>}
     </div>
   )
 }

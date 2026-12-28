@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 
 import type { Doc } from '../../core/types.ts'
 import { docs, text, type Path } from '../../core/values.ts'
-import { changeHonours, competitionsOf, type Trophy } from '../../app/trophy-edit.ts'
+import { changeHonours, competitionsOf, seasonProblem, type Trophy } from '../../app/trophy-edit.ts'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
 import { RefList, type RefPerson } from '../../components/RefList.tsx'
 import { TextField } from '../../components/TextField.tsx'
@@ -32,14 +32,26 @@ function TrophyRow({ row, index, competitions, resetSignal, onCommit, onRemove }
   const storedSeason = text(row.season) ?? ''
   const [competition, setCompetition] = useState(storedCompetition)
   const [season, setSeason] = useState(storedSeason)
+  const [competitionError, setCompetitionError] = useState<string | undefined>(undefined)
+  const [seasonError, setSeasonError] = useState<string | undefined>(undefined)
   const listId = `trophy-competitions-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   useEffect(() => {
     setCompetition(storedCompetition)
     setSeason(storedSeason)
+    setCompetitionError(undefined)
+    setSeasonError(undefined)
   }, [storedCompetition, storedSeason, resetSignal])
   const commit = () => {
     if (competition === storedCompetition && season === storedSeason) return
-    onCommit(index, { competition: storedCompetition, season: storedSeason }, { competition: competition.trim(), season: season.trim() })
+    const comp = competition.trim()
+    const problem = seasonProblem(season)
+    const nextCompetitionError = comp === '' ? t('issue.fill') : undefined
+    const nextSeasonError = problem === null ? undefined
+      : problem === 'required' ? t('issue.fill') : t('issue.season')
+    setCompetitionError(nextCompetitionError)
+    setSeasonError(nextSeasonError)
+    if (nextCompetitionError !== undefined || nextSeasonError !== undefined) return
+    onCommit(index, { competition: storedCompetition, season: storedSeason }, { competition: comp, season: season.trim() })
   }
   return (
     <li className="panel rows-editor-item" data-testid={`trophy-row-${index}`}>
@@ -53,11 +65,13 @@ function TrophyRow({ row, index, competitions, resetSignal, onCommit, onRemove }
       >
         <div className="rows-editor-row fields-grid" role="group" aria-label={t('rows.row', { n: index + 1 })}>
           <TextField
-            label={t('trophies.competition')} value={competition} onChange={setCompetition}
+            label={t('trophies.competition')} value={competition} error={competitionError}
+            onChange={(value) => { setCompetition(value); setCompetitionError(undefined) }}
             pointer={`/trophies/${index}/competition`} list={listId}
           />
           <TextField
-            label={t('trophies.season')} value={season} onChange={setSeason} placeholder="2009/10"
+            label={t('trophies.season')} value={season} onChange={(value) => { setSeason(value); setSeasonError(undefined) }}
+            placeholder="1998/99" hint={t('season.hint')} error={seasonError}
             pointer={`/trophies/${index}/season`}
           />
         </div>
@@ -154,10 +168,6 @@ export function TrophiesSection({ almanacKey, team, doc, change }: {
     if (old.competition === next.competition && old.season === next.season) return
     if (old.competition === '' || old.season === '') {
       applyChange(index, next)
-      return
-    }
-    if (next.competition === '' || next.season === '') {
-      setResetSignal((n) => n + 1)
       return
     }
     setBusy(true)

@@ -6,6 +6,21 @@ import { addTrophyToTeam, trophyId, type Trophy } from './person-edit.ts'
 
 export type { Trophy }
 
+export type SeasonProblem = 'required' | 'format' | null
+
+/** What is wrong with a season, or null when it is 1998 or 1998/99 with the second year following the first. */
+export function seasonProblem(season: string): SeasonProblem {
+  const s = season.trim()
+  if (s === '') return 'required'
+  if (!/^[0-9]{4}(\/[0-9]{2})?$/.test(s)) return 'format'
+  if (s.length > 4) {
+    const first = Number(s.slice(0, 4))
+    const second = Number(s.slice(5))
+    if (second !== (first + 1) % 100) return 'format'
+  }
+  return null
+}
+
 /** The trophies a club's or a nation's document lists, ignoring malformed rows. */
 export function trophiesOf(doc: Doc | null): Trophy[] {
   if (!doc) return []

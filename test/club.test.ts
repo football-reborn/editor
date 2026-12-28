@@ -7,7 +7,7 @@ import {
 } from '../src/app/club-edit.ts'
 import { validateFiles } from '../src/core/format.ts'
 import type { ClubHead, Doc, PersonHead } from '../src/core/types.ts'
-import { addTrophy, changeHonours, changeTrophy, removeTrophy, trophiesOf } from '../src/app/trophy-edit.ts'
+import { addTrophy, changeHonours, changeTrophy, removeTrophy, seasonProblem, trophiesOf } from '../src/app/trophy-edit.ts'
 import {
   mainClubsWithoutArea, proposeAreaId, removeAreaEverywhere, renameAreaEverywhere,
 } from '../src/app/manifest-edit.ts'
@@ -118,4 +118,15 @@ test('colours normalise to lower-case #rrggbb', () => {
   assert.equal(Object.hasOwn(setClubColour(doc, 'primary', ''), 'colours'), false)
   const crest = crestValues({ colours: { primary: '#112233', secondary: '#ffffff' }, crest: { partition: 'chief', charge: 'leo' } }, 'x')
   assert.deepEqual(crest, { primary: '#112233', secondary: '#ffffff', partition: 'chief', charge: 'leo' })
+})
+
+test('a season is a year or two following years', () => {
+  assert.equal(seasonProblem(''), 'required')
+  assert.equal(seasonProblem('   '), 'required')
+  assert.equal(seasonProblem('1998'), null)
+  assert.equal(seasonProblem('1998/99'), null)
+  assert.equal(seasonProblem(' 1999/00 '), null)
+  assert.equal(seasonProblem('1998/00'), 'format')
+  assert.equal(seasonProblem('1998/9'), 'format')
+  assert.equal(seasonProblem('nope'), 'format')
 })

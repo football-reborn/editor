@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { otherPositionChoices } from '../src/app/person-edit.ts'
+import { slotPlaces } from '../src/app/pitch.ts'
 import { ratingCategoryOfPointer } from '../src/app/ratings.ts'
 
 test('other position choices keep the positions with a level apart from the rest', () => {
@@ -22,4 +23,16 @@ test('a rating group is named by a pointer into attributes or categories', () =>
   assert.equal(ratingCategoryOfPointer('/player/attributes/unknown', categories), null)
   assert.equal(ratingCategoryOfPointer('/player/role', categories), null)
   assert.equal(ratingCategoryOfPointer('/coach/attributes/technical', categories), null)
+})
+
+test('every pitch slot keeps its own lane when other slots are missing', () => {
+  const across = (slots: string[]) => slotPlaces(slots).map(([x]) => x)
+  assert.deepEqual(across(['LDF', 'CDF', 'RDF']), [9, 34, 59])
+  assert.deepEqual(across(['CDF', 'RDF']), [34, 59])
+  assert.deepEqual(across(['RDF']), [59])
+  assert.deepEqual(across(['LDF', 'CDF']), [9, 34])
+  assert.deepEqual(across(['LIB']), [34])
+  assert.deepEqual(across(['GK']), [34])
+  const places = slotPlaces(['GK', 'CDF', 'RDF', 'CFW'])
+  assert.deepEqual(places.map(([, y]) => y), [98.5, 72.5, 72.5, 17])
 })

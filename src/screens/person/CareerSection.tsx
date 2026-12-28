@@ -1,6 +1,6 @@
-// The Career section of a person's record: the club seasons and the national-team spans. A row switches between the almanac's
-// club or country and a free name by replacing one key with the other; a new club row proposes the next season and same club.
-import { nextCareerRow } from '../../app/person-edit.ts'
+// The Career section of a person's record: the club seasons and the national-team spans. One club or national-team field
+// chooses from the bank or keeps a typed name outside it; a new club row proposes the next season with an empty club.
+import { nextCareerRow, setTeamChoice } from '../../app/person-edit.ts'
 import { careerSummary, nationalCareerSummary } from '../../app/row-summaries.ts'
 import type { ClubHead, Doc } from '../../core/types.ts'
 import { docs, int, isDoc, text } from '../../core/values.ts'
@@ -9,56 +9,34 @@ import { ClubField } from '../../components/ClubField.tsx'
 import { CountryField } from '../../components/CountryField.tsx'
 import { NumberField } from '../../components/NumberField.tsx'
 import { RowsEditor } from '../../components/RowsEditor.tsx'
-import { SelectField } from '../../components/SelectField.tsx'
 import { TextField } from '../../components/TextField.tsx'
 import { t } from '../../i18n/t.ts'
 
 
-function CareerRow({ row, index, clubs, set, replace }: {
+function CareerRow({ row, index, clubs, goalkeeper, set, replace }: {
   row: Doc
   index: number
   clubs: readonly ClubHead[]
+  goalkeeper: boolean
   set: (key: string, value: unknown) => void
   replace: (row: Doc) => void
 }) {
   const base = `/player/career/${index}`
-  const free = !Object.hasOwn(row, 'club')
-  const switchKind = (kind: string) => {
-    const next: Doc = { ...row }
-    if (kind === 'free') {
-      delete next.club
-      if (!Object.hasOwn(next, 'clubName')) next.clubName = ''
-    } else {
-      delete next.clubName
-      if (!Object.hasOwn(next, 'club')) next.club = ''
-    }
-    replace(next)
-  }
+  const club = text(row.club) ?? ''
+  const clubName = text(row.clubName) ?? ''
+  const pointer = club === '' && clubName !== '' ? `${base}/clubName` : `${base}/club`
+  const showConceded = goalkeeper || int(row.conceded) !== null
   return (
     <>
       <TextField
         label={t('person.career.season')} value={text(row.season) ?? ''} pointer={`${base}/season`}
         placeholder="1998/99" onChange={(value) => set('season', value === '' ? undefined : value)}
       />
-      <SelectField
-        label={t('person.career.club-kind')} value={free ? 'free' : 'club'} pointer={base}
-        options={[
-          { value: 'club', label: t('person.career.club-in-almanac') },
-          { value: 'free', label: t('person.career.club-free') },
-        ]}
-        onChange={switchKind}
+      <ClubField
+        label={t('person.career.club-field')} value={club} freeValue={clubName} clubs={clubs} pointer={pointer}
+        onChange={(value) => replace(setTeamChoice(row, 'club', value))}
+        onFree={(name) => replace(setTeamChoice(row, 'clubName', name))}
       />
-      {free ? (
-        <TextField
-          label={t('person.career.club-name')} value={text(row.clubName) ?? ''} pointer={`${base}/clubName`}
-          onChange={(value) => set('clubName', value === '' ? undefined : value)}
-        />
-      ) : (
-        <ClubField
-          label={t('person.career.club-in-almanac')} value={text(row.club) ?? ''} clubs={clubs}
-          pointer={`${base}/club`} onChange={(value) => set('club', value)}
-        />
-      )}
       <div className="fields-pair">
         <NumberField
           label={t('person.career.apps')} value={int(row.apps) ?? undefined} pointer={`${base}/apps`}
@@ -69,10 +47,12 @@ function CareerRow({ row, index, clubs, set, replace }: {
           onChange={(value) => set('goals', value)}
         />
       </div>
-      <NumberField
-        label={t('person.career.conceded')} value={int(row.conceded) ?? undefined} pointer={`${base}/conceded`}
-        onChange={(value) => set('conceded', value)}
-      />
+      {showConceded && (
+        <NumberField
+          label={t('person.career.conceded')} value={int(row.conceded) ?? undefined} pointer={`${base}/conceded`}
+          onChange={(value) => set('conceded', value)}
+        />
+      )}
       <CheckField
         label={t('person.career.loan')} checked={row.loan === true} pointer={`${base}/loan`}
         onChange={(checked) => set('loan', checked ? true : undefined)}
@@ -85,48 +65,28 @@ function CareerRow({ row, index, clubs, set, replace }: {
   )
 }
 
-function NationalRow({ row, index, set, replace }: {
+function NationalRow({ row, index, goalkeeper, set, replace }: {
   row: Doc
   index: number
+  goalkeeper: boolean
   set: (key: string, value: unknown) => void
   replace: (row: Doc) => void
 }) {
   const base = `/player/nationalTeam/${index}`
-  const free = !Object.hasOwn(row, 'team')
-  const switchKind = (kind: string) => {
-    const next: Doc = { ...row }
-    if (kind === 'free') {
-      delete next.team
-      if (!Object.hasOwn(next, 'teamName')) next.teamName = ''
-    } else {
-      delete next.teamName
-      if (!Object.hasOwn(next, 'team')) next.team = ''
-    }
-    replace(next)
-  }
+  const team = text(row.team) ?? ''
+  const teamName = text(row.teamName) ?? ''
+  const pointer = team === '' && teamName !== '' ? `${base}/teamName` : `${base}/team`
+  const showConceded = goalkeeper || int(row.conceded) !== null
   return (
     <>
-      <SelectField
-        label={t('person.career.nation-kind')} value={free ? 'free' : 'nation'} pointer={base}
-        options={[
-          { value: 'nation', label: t('person.career.nation') },
-          { value: 'free', label: t('person.career.nation-free') },
-        ]}
-        onChange={switchKind}
+      <CountryField
+        label={t('person.career.nation')} value={team} freeValue={teamName} pointer={pointer}
+        onChange={(value) => replace(setTeamChoice(row, 'team', value))}
+        onFree={(name) => replace(setTeamChoice(row, 'teamName', name))}
       />
-      {free ? (
-        <TextField
-          label={t('person.career.team-name')} value={text(row.teamName) ?? ''} pointer={`${base}/teamName`}
-          onChange={(value) => set('teamName', value === '' ? undefined : value)}
-        />
-      ) : (
-        <CountryField
-          label={t('person.career.nation')} value={text(row.team) ?? ''} pointer={`${base}/team`}
-          onChange={(value) => set('team', value)}
-        />
-      )}
       <TextField
         label={t('person.career.squad')} value={text(row.squad) ?? ''} pointer={`${base}/squad`}
+        hint={t('person.career.squad-hint')}
         onChange={(value) => set('squad', value === '' ? undefined : value)}
       />
       <div className="fields-pair">
@@ -149,10 +109,12 @@ function NationalRow({ row, index, set, replace }: {
           onChange={(value) => set('goals', value)}
         />
       </div>
-      <NumberField
-        label={t('person.career.conceded')} value={int(row.conceded) ?? undefined} pointer={`${base}/conceded`}
-        onChange={(value) => set('conceded', value)}
-      />
+      {showConceded && (
+        <NumberField
+          label={t('person.career.conceded')} value={int(row.conceded) ?? undefined} pointer={`${base}/conceded`}
+          onChange={(value) => set('conceded', value)}
+        />
+      )}
     </>
   )
 }
@@ -165,6 +127,7 @@ export function CareerSection({ doc, change, clubs, almanacYear }: {
 }) {
   const player = isDoc(doc.player) ? doc.player : null
   if (!player) return null
+  const goalkeeper = text(player.role) === 'goalkeeper'
   const career = docs(player.career)
   const national = docs(player.nationalTeam)
   const newNational = (): Doc => {
@@ -179,21 +142,22 @@ export function CareerSection({ doc, change, clubs, almanacYear }: {
     <div className="flex flex-col gap-4">
       <RowsEditor
         label={t('person.career.club')} rows={career} pointer="/player/career"
-        addLabel={t('person.career.add-club')}
+        addLabel={t('person.career.add-club')} emptyText={t('person.career.empty')}
         summary={(row) => careerSummary(row, clubs)}
         newRow={() => nextCareerRow(career, text(player.mainClub) ?? '', String(almanacYear))}
         onChange={(next) => change(['player', 'career'], next.length === 0 ? undefined : next)}
         renderRow={(row, set, index, replace) => (
-          <CareerRow row={row} index={index} clubs={clubs} set={set} replace={replace} />
+          <CareerRow row={row} index={index} clubs={clubs} goalkeeper={goalkeeper} set={set} replace={replace} />
         )}
       />
       <RowsEditor
         label={t('person.career.national')} rows={national} pointer="/player/nationalTeam"
-        addLabel={t('person.career.add-national')} summary={(row) => nationalCareerSummary(row)}
+        addLabel={t('person.career.add-national')} emptyText={t('person.career.national-empty')}
+        summary={(row) => nationalCareerSummary(row)}
         newRow={newNational}
         onChange={(next) => change(['player', 'nationalTeam'], next.length === 0 ? undefined : next)}
         renderRow={(row, set, index, replace) => (
-          <NationalRow row={row} index={index} set={set} replace={replace} />
+          <NationalRow row={row} index={index} goalkeeper={goalkeeper} set={set} replace={replace} />
         )}
       />
     </div>

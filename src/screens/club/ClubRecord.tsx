@@ -14,6 +14,7 @@ import type { Refusal } from '../../core/format.ts'
 import type { Doc } from '../../core/types.ts'
 import { int, text } from '../../core/values.ts'
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx'
+import { RecordIssues, RecordIssuesProvider } from '../../components/RecordIssues.tsx'
 import { Icon } from '../../components/Icon.tsx'
 import { RefList, type RefPerson } from '../../components/RefList.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
@@ -221,7 +222,8 @@ export function ClubRecord({ almanacKey, id, at, wide, onBack }: {
     : t('club.delete-text', { name: displayName })
 
   return (
-    <div className="flex flex-col gap-4" data-testid="club-record" data-id={id}>
+    <RecordIssuesProvider issues={issues} kind="clubs">
+      <div className="flex flex-col gap-4" data-testid="club-record" data-id={id}>
       <section className="person-head panel" data-testid="club-head" data-club-head="" tabIndex={-1} aria-labelledby="club-head-name">
         <div className="person-head-top">
           {!wide && (
@@ -256,24 +258,7 @@ export function ClubRecord({ almanacKey, id, at, wide, onBack }: {
         </div>
       </section>
 
-      {issues.length > 0 && (
-        <section aria-labelledby="club-issues-title" data-testid="club-issues">
-          <h3 id="club-issues-title" className="t-label m-0 mb-1 text-muted">{t('person.issues')}</h3>
-          <ul className="rows m-0 list-none p-0">
-            {issues.map((refusal, i) => (
-              <li key={`${refusal.code}-${refusal.pointer}-${i}`}>
-                <button
-                  type="button" className="row-btn issue-btn" data-testid={`issue-${i}`} data-issue-pointer={refusal.pointer}
-                  onClick={() => openIssue(refusal)}
-                >
-                  <span className="min-w-0 flex-1">{t(`issue.${refusal.code}` as Key)}</span>
-                  <span className="t-data text-muted">{refusal.pointer || '/'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <RecordIssues issues={issues} kind="clubs" testId="club-issues" onOpen={openIssue} />
 
       <div role="tablist" className="person-tabs" aria-label={t('club.sections')} data-testid="club-sections">
         {CLUB_SECTIONS.map((s) => {
@@ -350,6 +335,7 @@ export function ClubRecord({ almanacKey, id, at, wide, onBack }: {
           {deleteRefs !== null && <RefList almanacKey={almanacKey} refs={deleteRefs} />}
         </ConfirmDialog>
       )}
-    </div>
+      </div>
+    </RecordIssuesProvider>
   )
 }
