@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { t } from '../i18n/t.ts'
+import { trapTab } from './trap-tab.ts'
 
 export function ConfirmDialog({ id, title, text, confirm, busy, error, onConfirm, onCancel, children }: {
   id: string
@@ -18,17 +19,22 @@ export function ConfirmDialog({ id, title, text, confirm, busy, error, onConfirm
   children?: ReactNode
 }) {
   const cancel = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
     cancel.current?.focus()
-    return () => { previous?.focus() }
+    return () => { if (previous?.isConnected && previous !== document.body) previous.focus() }
   }, [])
   return createPortal(
     <div
       className="sheet-backdrop sheet-over-card" onClick={onCancel}
-      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onCancel() } }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); onCancel() }
+        else if (e.key === 'Tab') trapTab(e, root.current)
+      }}
     >
       <div
+        ref={root}
         role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`}
         className="sheet" data-testid={`dialog-${id}`} onClick={(e) => e.stopPropagation()}
       >

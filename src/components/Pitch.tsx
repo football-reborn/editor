@@ -118,7 +118,7 @@ export function Pitch({ mode = 'main', main = null, others = [], positions, onMa
   return (
     <div className="flex flex-col gap-3" data-testid="pitch-wrap">
       <p className="t-label m-0 text-muted">{label}</p>
-      <section className="pitch" aria-label={label} data-testid="pitch" data-mode={mode}>
+      <div className="pitch" role="group" aria-label={label} data-testid="pitch" data-mode={mode}>
         <Ground across={false} />
         {shownPositions.map((slot, i) => (
           <SlotButton
@@ -126,7 +126,7 @@ export function Pitch({ mode = 'main', main = null, others = [], positions, onMa
             onPick={mode === 'main' ? (onMain ? pick : undefined) : (onOther ? pick : undefined)} pointer={pointer}
           />
         ))}
-      </section>
+      </div>
     </div>
   )
 }

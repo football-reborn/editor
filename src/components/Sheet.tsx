@@ -3,6 +3,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
+import { trapTab } from './trap-tab.ts'
+
 export function Sheet({ id, title, onClose, foot, overCard = false, children }: {
   id: string
   title: string
@@ -16,7 +18,7 @@ export function Sheet({ id, title, onClose, foot, overCard = false, children }: 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
     sheet.current?.focus()
-    return () => { previous?.focus() }
+    return () => { if (previous?.isConnected && previous !== document.body) previous.focus() }
   }, [])
   return createPortal(
     <div
@@ -27,7 +29,10 @@ export function Sheet({ id, title, onClose, foot, overCard = false, children }: 
         downOnBackdrop.current = false
         if (fromBackdrop) onClose()
       }}
-      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); onClose() }
+        else if (e.key === 'Tab') trapTab(e, sheet.current)
+      }}
     >
       <div
         ref={sheet} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1}

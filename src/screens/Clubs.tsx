@@ -184,7 +184,7 @@ export function Clubs() {
               <li key={head.id} className="box-border" style={{ height: ROW_PX }}>
                 <button
                   type="button" className="row-btn people-row h-full" data-testid={`club-row-${head.id}`}
-                  aria-current={here ? 'true' : undefined} data-id={head.id}
+                  aria-current={here ? 'true' : undefined} data-id={head.id} data-row-id={head.id}
                   onClick={() => { setNotice(null); push({ name: 'record', key, tab: 'clubs', id: head.id }) }}
                 >
                   <span className="club-crest" aria-hidden="true">

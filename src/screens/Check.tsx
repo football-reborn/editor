@@ -250,7 +250,7 @@ export function Check() {
                 <table className="stats-table" data-testid="check-counts-table">
                   <thead>
                     <tr>
-                      <th scope="col" aria-label={t('check.counts')} />
+                      <th scope="col"><span className="sr-only">{t('check.counts')}</span></th>
                       <th scope="col">{t('check.count.players')}</th>
                       <th scope="col">{t('check.count.drawn')}</th>
                     </tr>

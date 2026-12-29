@@ -8,9 +8,10 @@ import type { ReactNode } from 'react'
 
 import { t } from '../i18n/t.ts'
 
-export function ScreenFrame({ name, title, onBack, backLabel, action, foot, below, tabs, wide = false, fit = false, fill = false, children }: {
+export function ScreenFrame({ name, title, mainLabel, onBack, backLabel, action, foot, below, tabs, wide = false, fit = false, fill = false, children }: {
   name: string
   title?: string
+  mainLabel?: string
   onBack?: () => void
   backLabel?: string
   action?: ReactNode
@@ -23,6 +24,7 @@ export function ScreenFrame({ name, title, onBack, backLabel, action, foot, belo
   children: ReactNode
 }) {
   const column = wide === 'full' ? 'column-full' : wide === 'split' ? 'column-split' : wide ? 'column-wide' : 'column'
+  const label = mainLabel ?? (name === 'start' ? t('start.editor') : name === 'open' ? t('open.title') : undefined)
   return (
     <div data-testid={`screen-${name}`} className={`flex flex-col ${fit ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}>
       {(title !== undefined || onBack || action !== undefined) && (
@@ -39,7 +41,7 @@ export function ScreenFrame({ name, title, onBack, backLabel, action, foot, belo
           </div>
         </header>
       )}
-      <main className={`${column} flex-1 px-4 py-4 ${fit ? 'flex min-h-0 flex-col' : fill ? 'flex flex-col' : ''}`}>{children}</main>
+      <main tabIndex={-1} aria-label={label} className={`${column} flex-1 px-4 py-4 ${fit ? 'flex min-h-0 flex-col' : fill ? 'flex flex-col' : ''}`}>{children}</main>
       {below && <div className={`${column} px-4 pb-4`}>{below}</div>}
       {(foot || tabs) && (
         <div className="sticky bottom-0 z-10" data-screen-foot="">

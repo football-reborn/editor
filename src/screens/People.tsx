@@ -194,7 +194,7 @@ export function People() {
               <li key={head.id} className="box-border" style={{ height: ROW_PX }}>
                 <button
                   type="button" className="row-btn people-row h-full" data-testid={`person-row-${head.id}`}
-                  aria-current={here ? 'true' : undefined} data-id={head.id}
+                  aria-current={here ? 'true' : undefined} data-id={head.id} data-row-id={head.id}
                   onClick={() => push({ name: 'record', key, tab: 'people', id: head.id })}
                 >
                   <span className="min-w-0 flex-1">

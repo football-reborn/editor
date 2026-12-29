@@ -307,7 +307,7 @@ function NationRow({ head, current, onOpen }: { head: NationHead; current: boole
     <li className="box-border" style={{ height: 64 }}>
       <button
         type="button" className="row-btn people-row h-full" data-testid={`nation-row-${head.id}`}
-        aria-current={current ? 'true' : undefined} data-id={head.id} onClick={onOpen}
+        aria-current={current ? 'true' : undefined} data-id={head.id} data-row-id={head.id} onClick={onOpen}
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold" data-testid="nation-row-name">{countryName(head.id)}</span>

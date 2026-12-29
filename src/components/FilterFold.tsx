@@ -1,10 +1,11 @@
 // FilterFold: a screen's filter panel folds behind one Filters button that shows how many filters are set, with optional tools
 // such as a sort in the same row, and a one-line summary of the filters with Reset under it when filters are set. From 1000 px
 // the bar is hidden and the panel shows whole unless a screen keeps the bar.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { t } from '../i18n/t.ts'
 import type { Filters } from '../app/filters.ts'
+import { trapTab } from './trap-tab.ts'
 
 export function FilterFold({ id, filters, onReset, open: held, onOpen, sheet, tools, children }: {
   id: string
@@ -22,12 +23,19 @@ export function FilterFold({ id, filters, onReset, open: held, onOpen, sheet, to
   const close = () => setOpen(false)
   const { count, summary } = filters
   const isSheet = sheet !== undefined
+  const sheetRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!isSheet || !open) return
+    if (!isSheet || !open) return undefined
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [isSheet, open, setOpen])
+  useEffect(() => {
+    if (!isSheet || !open) return undefined
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    sheetRef.current?.focus()
+    return () => { if (previous?.isConnected && previous !== document.body) previous.focus() }
+  }, [isSheet, open])
   if (sheet) {
     return (
       <div className="filter-fold filter-fold-sheet" data-open={open} data-testid={`${id}-filters`}>
@@ -41,8 +49,9 @@ export function FilterFold({ id, filters, onReset, open: held, onOpen, sheet, to
         </button>
         {!open && count > 0 && <p className="filter-fold-summary m-0" data-testid={`${id}-filters-summary`}>{summary}</p>}
         {open && (
-          <div className="sheet-backdrop" onClick={close}>
+          <div className="sheet-backdrop" onClick={close} onKeyDown={(e) => { if (e.key === 'Tab') trapTab(e, sheetRef.current) }}>
             <div
+              ref={sheetRef} tabIndex={-1}
               className="sheet filter-sheet" role="dialog" aria-modal="true" aria-labelledby={`${id}-filters-title`}
               data-testid={`${id}-filters-sheet`} onClick={(e) => e.stopPropagation()}
             >

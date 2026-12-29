@@ -26,7 +26,7 @@ export default defineConfig({
   projects: [
     {
       name: 'phone',
-      testMatch: /journey\.spec\.ts|publish\.spec\.ts|tasks\.spec\.ts|big\.spec\.ts/,
+      testMatch: /journey\.spec\.ts|access\.spec\.ts|publish\.spec\.ts|tasks\.spec\.ts|big\.spec\.ts/,
       use: { viewport: { width: 360, height: 780 }, hasTouch: true },
     },
     {

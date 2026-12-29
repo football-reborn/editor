@@ -2,6 +2,7 @@
 // two forms t() picks by the `count` parameter.
 export const en = {
   'app.title': 'Football Reborn',
+  'app.editor-title': 'Football Reborn Editor',
   'app.back': 'Back',
   'app.cancel': 'Cancel',
 

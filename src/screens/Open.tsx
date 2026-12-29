@@ -47,8 +47,9 @@ function RepoRow({ repo, official, disabled, onChoose }: {
     <li>
       <button
         type="button" className="row-btn almanac-row repo-row" data-testid={`open-repo-${repo.repo}`} data-kind={official ? 'official' : 'github'}
-        disabled={disabled} aria-label={t('open.choose', { repo: repo.repo })} onClick={onChoose}
+        disabled={disabled} onClick={onChoose}
       >
+        <span className="sr-only">{t('open.choose', { repo: repo.repo })}</span>
         <span className="min-w-0 wrap-anywhere almanac-name">{repoName(repo.repo)}</span>
         <span className="t-data text-muted wrap-anywhere almanac-version">{repo.repo}</span>
         {repo.stars > 0 && (

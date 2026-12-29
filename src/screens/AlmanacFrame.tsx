@@ -7,6 +7,7 @@ import { ScreenFrame } from '../components/ScreenFrame.tsx'
 import { Spinner } from '../components/Spinner.tsx'
 import { TabBar } from '../components/TabBar.tsx'
 import { t } from '../i18n/t.ts'
+import type { Key } from '../i18n/en.ts'
 import { exportState, useAlmanacs } from '../stores/almanacs.ts'
 
 export function AlmanacFrame({ tab, children }: { tab: Tab; children?: ReactNode }) {
@@ -24,7 +25,8 @@ export function AlmanacFrame({ tab, children }: { tab: Tab; children?: ReactNode
   const toList = () => reset(START)
   return (
     <ScreenFrame
-      name="almanac" title={info?.name ?? t('almanac.loading')} onBack={toList} backLabel={t('almanac.back')}
+      name="almanac" title={info?.name ?? t('almanac.loading')} mainLabel={t(`tab.${tab}` as Key)}
+      onBack={toList} backLabel={t('almanac.back')}
       action={info && warning && tab !== 'export' ? (
         <button
           type="button" className="btn-text text-warning" data-testid="btn-export-warning"
