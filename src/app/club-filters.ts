@@ -24,6 +24,17 @@ export const EMPTY_CLUB_FILTERS: ClubFilterState = {
   sort: 'name',
 }
 
+const folded = new WeakMap<ClubHead, string>()
+
+function hayOf(head: ClubHead): string {
+  let hay = folded.get(head)
+  if (hay === undefined) {
+    hay = fold(`${head.name} ${head.id}`)
+    folded.set(head, hay)
+  }
+  return hay
+}
+
 /** How many people name each club as their main club. */
 export function mainClubCounts(people: readonly PersonHead[]): Map<string, number> {
   const counts = new Map<string, number>()
@@ -44,7 +55,7 @@ export function filterClubs(clubs: readonly ClubHead[], people: readonly PersonH
     if (f.playable === 'in' && !head.playable) return false
     if (f.playable === 'out' && head.playable) return false
     if (words.length === 0) return true
-    const hay = fold(`${head.name} ${head.id}`)
+    const hay = hayOf(head)
     return words.every((word) => hay.includes(word))
   })
   if (f.sort === 'name') return rows.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))

@@ -47,7 +47,7 @@ export function checkStale(result: CheckResult | null | undefined, revision: num
 export function checkTabText(result: CheckResult | null | undefined, revision: number): string {
   if (!result || result.revision !== revision) return ''
   if (result.total === 0) return t('check.tab.ok')
-  return formatCount(result.total)
+  return result.total > 99 ? '99+' : formatCount(result.total)
 }
 
 /** The refusal kinds of a result, the most common first, each with its count. */
@@ -107,6 +107,11 @@ export function progressText(progress: Progress | null): string {
   if (progress.stage === 'reading') return t('progress.reading')
   if (progress.stage === 'writing') return t('progress.writing')
   if (progress.stage === 'checking') return t('progress.checking')
+  if (progress.stage === 'saving') {
+    return progress.total === null
+      ? t('progress.working')
+      : t('progress.saving', { done: formatCount(progress.done), total: formatCount(progress.total) })
+  }
   if (progress.stage === 'upload') {
     return progress.total === null
       ? t('progress.upload-none')

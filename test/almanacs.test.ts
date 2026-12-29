@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 
 import { checkContent } from '../src/core/export.ts'
 import type { Doc, Heads, Skipped } from '../src/core/types.ts'
 import {
-  emptyContent, errorCode, exportState, newManifest, renameInHeads, skippedPage, withDoc, withMany, withoutDoc,
+  emptyContent, errorCode, exportState, newManifest, renameInHeads, skippedPage, useAlmanacs, withDoc, withMany, withoutDoc,
 } from '../src/stores/almanacs.ts'
 
 function heads(): Heads {
@@ -91,4 +92,63 @@ test('errorCode reads a code and skippedPage shows the first 200 with the total'
 test('the manifest is a plain document', () => {
   const manifest: Doc = newManifest({ name: 'X', description: '', year: 2026, licence: 'other', authors: '', language: 'en' })
   assert.equal(Object.getPrototypeOf(manifest), Object.prototype)
+})
+
+test('a hidden tab rereads once when shown', async () => {
+  const g = globalThis as unknown as Record<string, unknown>
+  const saved = {
+    window: g.window,
+    document: g.document,
+    BroadcastChannel: g.BroadcastChannel,
+    indexedDB: g.indexedDB,
+    IDBKeyRange: g.IDBKeyRange,
+  }
+  const listeners = new Map<string, (() => void)[]>()
+  const doc = {
+    visibilityState: 'hidden',
+    addEventListener(type: string, fn: () => void) {
+      const list = listeners.get(type) ?? []
+      list.push(fn)
+      listeners.set(type, list)
+    },
+  }
+  class FakeChannel {
+    static last: FakeChannel | null = null
+    onmessage: ((e: { data: unknown }) => void) | null = null
+    constructor() { FakeChannel.last = this }
+    postMessage(): void {}
+  }
+  try {
+    g.window = {}
+    g.document = doc
+    g.BroadcastChannel = FakeChannel
+    g.indexedDB = new IDBFactory()
+    g.IDBKeyRange = IDBKeyRange
+    useAlmanacs.setState({
+      supported: true, list: null, listError: null, openKey: null, openInfo: null, openHeads: null, openError: null,
+    })
+    await useAlmanacs.getState().load()
+    assert.ok(FakeChannel.last)
+    let reloads = 0
+    useAlmanacs.setState({ reload: async () => { reloads++ } })
+    const channel = FakeChannel.last!
+    channel.onmessage?.({ data: { type: 'changed' } })
+    assert.equal(reloads, 0)
+    doc.visibilityState = 'visible'
+    for (const fn of listeners.get('visibilitychange') ?? []) fn()
+    assert.equal(reloads, 1)
+    for (const fn of listeners.get('visibilitychange') ?? []) fn()
+    assert.equal(reloads, 1)
+    doc.visibilityState = 'hidden'
+    channel.onmessage?.({ data: { type: 'changed' } })
+    channel.onmessage?.({ data: { type: 'changed' } })
+    doc.visibilityState = 'visible'
+    for (const fn of listeners.get('visibilitychange') ?? []) fn()
+    assert.equal(reloads, 2)
+  } finally {
+    for (const key of Object.keys(saved) as (keyof typeof saved)[]) {
+      if (saved[key] === undefined) delete g[key]
+      else g[key] = saved[key]
+    }
+  }
 })

@@ -30,6 +30,17 @@ export const EMPTY_PEOPLE_FILTERS: PeopleFilterState = {
 /** Case and accents folded, for the search. */
 export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
+const folded = new WeakMap<PersonHead, string>()
+
+function hayOf(head: PersonHead): string {
+  let hay = folded.get(head)
+  if (hay === undefined) {
+    hay = fold(`${head.name} ${head.id}`)
+    folded.set(head, hay)
+  }
+  return hay
+}
+
 const profileOf = (head: PersonHead, profile: ProfileFilter): boolean => {
   if (profile === 'all') return true
   if (profile === 'player') return head.role !== null
@@ -46,7 +57,7 @@ export function filterPeople(people: readonly PersonHead[], f: PeopleFilterState
     if (f.country !== '' && head.nationality !== f.country) return false
     if (f.club !== '' && head.mainClub !== f.club) return false
     if (words.length === 0) return true
-    const hay = fold(`${head.name} ${head.id}`)
+    const hay = hayOf(head)
     return words.every((word) => hay.includes(word))
   })
   if (f.sort === 'name') return rows.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))

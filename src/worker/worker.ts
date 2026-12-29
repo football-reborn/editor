@@ -4,7 +4,7 @@ import { buildBytes, checkContent, raised, repositoryFiles, repositoryZip, zipNa
 import { createGitHub } from '../core/github.ts'
 import { publish } from '../core/publish.ts'
 import { LIMITS, ReadError, readBuild, readRepository, safePath, unzip, wanted, withoutRoot } from '../core/read.ts'
-import type { AlmanacContent, Skipped } from '../core/types.ts'
+import type { AlmanacContent, AlmanacInfo, Skipped } from '../core/types.ts'
 import { text } from '../core/values.ts'
 import type {
   CheckResult, ExportBuildResult, ExportZipResult, ImportResult, Operations, Progress, PublishResult, RpcRequest,
@@ -38,6 +38,10 @@ function isZip(bytes: Uint8Array): boolean {
   return bytes.byteLength >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b
 }
 
+const saving = (progress: (p: Progress) => void) => (done: number, total: number): void => {
+  progress({ stage: 'saving', done, total })
+}
+
 async function importFile(file: File, progress: (p: Progress) => void): Promise<ImportResult> {
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer())
   const zip = isZip(head)
@@ -48,11 +52,11 @@ async function importFile(file: File, progress: (p: Progress) => void): Promise<
   if (zip) {
     const { entries, skipped } = unzip(bytes)
     const repo = readRepository(withoutRoot(entries))
-    const info = await (await store()).create(repo.content, { type: 'file', label: file.name })
+    const info = await (await store()).create(repo.content, { type: 'file', label: file.name }, saving(progress))
     return { info, skipped: [...skipped, ...repo.skipped], from: repo.from }
   }
   const content = readBuild(bytes)
-  const info = await (await store()).create(content, { type: 'build', label: file.name })
+  const info = await (await store()).create(content, { type: 'build', label: file.name }, saving(progress))
   return { info, skipped: [], from: 'build' }
 }
 
@@ -90,7 +94,7 @@ async function importFolder(files: { path: string; file: File }[], progress: (p:
   progress({ stage: 'read', done: total, total })
   const repo = readRepository(withoutRoot(entries))
   const label = files[0]?.path.split('/')[0] || 'folder'
-  const info = await (await store()).create(repo.content, { type: 'file', label })
+  const info = await (await store()).create(repo.content, { type: 'file', label }, saving(progress))
   return { info, skipped: [...skipped, ...repo.skipped], from: repo.from }
 }
 
@@ -100,8 +104,12 @@ async function importGitHub(repo: string, progress: (p: Progress) => void): Prom
     progress({ stage: 'download', done: received, total: null })
   })
   const content = readBuild(bytes)
-  const info = await (await store()).create(content, { type: 'github', label: version === null ? repo : `${repo} ${version}` })
+  const info = await (await store()).create(content, { type: 'github', label: version === null ? repo : `${repo} ${version}` }, saving(progress))
   return { info, skipped: [], from: 'build' }
+}
+
+async function duplicateAlmanac(key: string, name: string, progress: (p: Progress) => void): Promise<AlmanacInfo> {
+  return (await store()).duplicate(key, name, saving(progress))
 }
 
 /** Reads the almanac once, raising its stored manifest's formatVersion first when its fields need a later minor. */
@@ -205,6 +213,10 @@ const TABLE: Record<keyof Operations, Handler> = {
   importFile: (args, progress) => importFile((args as Operations['importFile']['args']).file, progress),
   importFolder: (args, progress) => importFolder((args as Operations['importFolder']['args']).files, progress),
   importGitHub: (args, progress) => importGitHub((args as Operations['importGitHub']['args']).repo, progress),
+  duplicate: (args, progress) => {
+    const request = args as Operations['duplicate']['args']
+    return duplicateAlmanac(request.key, request.name, progress)
+  },
   check: (args, progress) => checkAlmanac((args as Operations['check']['args']).key, progress),
   exportZip: (args, progress) => {
     const request = args as Operations['exportZip']['args']
@@ -232,7 +244,11 @@ const scope = globalThis as unknown as {
 let queue: Promise<void> = Promise.resolve()
 
 scope.onmessage = (e) => {
-  const data = e.data as Partial<RpcRequest> | null
+  const data = e.data as (Partial<RpcRequest> & { purge?: unknown }) | null
+  if (data && typeof data === 'object' && data.purge === true) {
+    void store().then((s) => s.purge()).catch(() => {})
+    return
+  }
   if (!data || typeof data !== 'object' || typeof data.id !== 'number' || typeof data.op !== 'string') return
   const id = data.id
   const op = data.op

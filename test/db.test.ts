@@ -39,6 +39,32 @@ async function fresh() {
   return openStore(factory, 'test-' + Math.random(), IDBKeyRange)
 }
 
+function openRaw(factory: IDBFactory, name: string): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = factory.open(name)
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+function rawKeys(db: IDBDatabase, storeName: string): Promise<IDBValidKey[]> {
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(storeName, 'readonly').objectStore(storeName).getAllKeys()
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+function manyContent(n: number): AlmanacContent {
+  const base = content()
+  const people = new Map<string, Doc>()
+  for (let i = 0; i < n; i++) {
+    const id = `person-${String(i).padStart(4, '0')}-1990`
+    people.set(id, { name: { known: `Person ${i}` }, born: '1990', nationality: 'ENG' })
+  }
+  return { ...base, people }
+}
+
 test('create, list, info, manifest, heads, docs and content round trip', async () => {
   const store = await fresh()
   const info = await store.create(content(), { type: 'file', label: 'x.zip' })
@@ -202,6 +228,7 @@ test('remove deletes everything and later changes reject gone', async () => {
   const store = await fresh()
   const info = await store.create(content(), { type: 'new', label: 'new' })
   await store.remove(info.key)
+  await store.purge()
   assert.equal(await store.info(info.key), null)
   assert.equal(await store.manifest(info.key), null)
   assert.deepEqual(await store.heads(info.key), { people: [], clubs: [], nations: [] })
@@ -269,4 +296,168 @@ test('malformed documents never throw when stored or read', async () => {
   assert.equal(heads.clubs[0].playable, true)
   assert.equal(heads.nations[0].trophies, 0)
   assert.equal((await store.whoRefers(info.key, '5')).length, 0)
+})
+
+
+test('remove resolves while a readonly transaction on files is held open', async () => {
+  const factory = new IDBFactory()
+  const name = 'remove-open-' + Math.random()
+  const store = await openStore(factory, name, IDBKeyRange)
+  const info = await store.create(content(), { type: 'new', label: 'new' })
+  const raw = await openRaw(factory, name)
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = raw.transaction('files', 'readwrite')
+      const files = tx.objectStore('files')
+      for (let i = 0; i < 1000; i++) files.put({ i }, [info.key, 'people', `dummy-${i}`])
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+    })
+    let txCompleted = false
+    let removal: Promise<void> | null = null
+    let removeSettledWhileOpen = false
+    const txDone = new Promise<void>((resolve) => {
+      const tx = raw.transaction('files', 'readonly')
+      tx.oncomplete = () => { txCompleted = true; resolve() }
+      tx.onabort = () => { txCompleted = true; resolve() }
+      const request = tx.objectStore('files').openCursor()
+      let started = false
+      request.onsuccess = () => {
+        const cursor = request.result
+        if (!cursor) return
+        if (!started) {
+          started = true
+          removal = store.remove(info.key)
+          void removal.then(() => { removeSettledWhileOpen = !txCompleted })
+        }
+        cursor.continue()
+      }
+    })
+    await txDone
+    if (!removal) removal = store.remove(info.key)
+    await removal
+    assert.equal(removeSettledWhileOpen, true)
+  } finally {
+    raw.close()
+  }
+})
+
+test('remove hides the bank and purge leaves no record while another stays whole', async () => {
+  const factory = new IDBFactory()
+  const name = 'purge-' + Math.random()
+  const store = await openStore(factory, name, IDBKeyRange)
+  const keep = await store.create(content(), { type: 'new', label: 'keep' })
+  const drop = await store.create(content(), { type: 'new', label: 'drop' })
+  const keepContent = await store.content(keep.key)
+  await store.remove(drop.key)
+  assert.deepEqual((await store.list()).map((a) => a.key), [keep.key])
+  assert.equal(await store.info(drop.key), null)
+  await store.purge()
+  assert.deepEqual((await store.list()).map((a) => a.key), [keep.key])
+  assert.equal(await store.info(drop.key), null)
+  assert.equal(await store.manifest(drop.key), null)
+  assert.deepEqual(await store.heads(drop.key), { people: [], clubs: [], nations: [] })
+  const raw = await openRaw(factory, name)
+  try {
+    for (const storeName of ['almanacs', 'files', 'heads', 'extras']) {
+      const keys = await rawKeys(raw, storeName)
+      const left = keys.filter((k) => Array.isArray(k) ? k[0] === drop.key : k === drop.key)
+      assert.deepEqual(left, [], storeName)
+    }
+    const files = await rawKeys(raw, 'files')
+    assert.ok(files.some((k) => Array.isArray(k) && k[0] === keep.key))
+  } finally {
+    raw.close()
+  }
+  assert.deepEqual(await store.content(keep.key), keepContent)
+})
+
+test('a create that fails half-way leaves nothing after purge', async () => {
+  const factory = new IDBFactory()
+  const name = 'create-fail-' + Math.random()
+  const store = await openStore(factory, name, IDBKeyRange)
+  const bad = manyContent(600)
+  bad.clubs.set('broken-club', { name: 'Broken', fn: () => 1 })
+  await assert.rejects(
+    store.create(bad, { type: 'new', label: 'new' }),
+    (err: unknown) => err instanceof StoreError && err.code === 'failed',
+  )
+  assert.deepEqual(await store.list(), [])
+  await store.purge()
+  assert.deepEqual(await store.list(), [])
+  const raw = await openRaw(factory, name)
+  try {
+    for (const storeName of ['almanacs', 'files', 'heads', 'extras']) {
+      assert.deepEqual(await rawKeys(raw, storeName), [], storeName)
+    }
+  } finally {
+    raw.close()
+  }
+})
+
+test('purge removes old loading rows and leaves fresh ones', async () => {
+  const factory = new IDBFactory()
+  const name = 'loading-' + Math.random()
+  const store = await openStore(factory, name, IDBKeyRange)
+  assert.equal(await store.hasMarked(), false)
+  const raw = await openRaw(factory, name)
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = raw.transaction(['almanacs', 'files', 'heads', 'extras'], 'readwrite')
+      const now = Date.now()
+      const almanacs = tx.objectStore('almanacs')
+      almanacs.put({ key: 'old', state: 'loading', createdAt: now - 2 * 60 * 60 * 1000 })
+      almanacs.put({ key: 'fresh', state: 'loading', createdAt: now })
+      const files = tx.objectStore('files')
+      files.put({ a: 1 }, ['old', 'manifest', ''])
+      files.put({ a: 2 }, ['fresh', 'manifest', ''])
+      const heads = tx.objectStore('heads')
+      heads.put({ id: 'p' }, ['old', 'people', 'p'])
+      heads.put({ id: 'p' }, ['fresh', 'people', 'p'])
+      const extras = tx.objectStore('extras')
+      extras.put(new Uint8Array([1]), ['old', 'README.md'])
+      extras.put(new Uint8Array([2]), ['fresh', 'README.md'])
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+    })
+    assert.equal(await store.hasMarked(), true)
+    assert.equal(await store.info('old'), null)
+    assert.equal(await store.info('fresh'), null)
+    assert.deepEqual(await store.list(), [])
+    await store.purge()
+    assert.deepEqual(await rawKeys(raw, 'almanacs'), ['fresh'])
+    for (const storeName of ['files', 'heads', 'extras']) {
+      const keys = await rawKeys(raw, storeName)
+      assert.equal(keys.some((k) => Array.isArray(k) && k[0] === 'old'), false, storeName)
+      assert.equal(keys.some((k) => Array.isArray(k) && k[0] === 'fresh'), true, storeName)
+    }
+    assert.equal(await store.hasMarked(), true)
+  } finally {
+    raw.close()
+  }
+})
+
+test('content and duplicate equal the source over several chunks and progress reaches the total', async () => {
+  const store = await fresh()
+  const source = manyContent(1300)
+  const total = 1300 + 2 + 1
+  const created: { done: number; total: number }[] = []
+  const info = await store.create(source, { type: 'new', label: 'new' }, (done, count) => created.push({ done, total: count }))
+  assert.ok(created.length >= 3)
+  assert.ok(created.every((p) => p.total === total))
+  assert.deepEqual(created[created.length - 1], { done: total, total })
+  assert.deepEqual(await store.content(info.key), source)
+  const copied: { done: number; total: number }[] = []
+  const copy = await store.duplicate(info.key, 'Copy Name', (done, count) => copied.push({ done, total: count }))
+  assert.equal(copy.name, 'Copy Name')
+  assert.deepEqual([copy.people, copy.clubs, copy.nations], [1300, 2, 1])
+  assert.ok(copied.length > 0)
+  assert.ok(copied.every((p) => p.total === total))
+  assert.deepEqual(copied[copied.length - 1], { done: total, total })
+  const copyContent = await store.content(copy.key)
+  assert.deepEqual(copyContent.people, source.people)
+  assert.deepEqual(copyContent.clubs, source.clubs)
+  assert.deepEqual(copyContent.nations, source.nations)
+  assert.deepEqual(copyContent.extras, source.extras)
+  assert.deepEqual(copyContent.manifest, { ...source.manifest, name: 'Copy Name' })
 })

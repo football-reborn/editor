@@ -3,7 +3,7 @@
 import { clubId, personId } from '../src/core/ids.ts'
 import type { AlmanacContent, Doc } from '../src/core/types.ts'
 
-const RATINGS: Record<string, string[]> = {
+export const RATINGS: Record<string, string[]> = {
   technical: [
     'ballControl', 'dribbling', 'finishing', 'longShots', 'shortPassing',
     'longPassing', 'crossing', 'heading', 'tackling', 'sliding',
@@ -30,11 +30,11 @@ const RATINGS: Record<string, string[]> = {
   ],
 }
 
-const GIVEN = [
+export const GIVEN = [
   'Arden', 'Bramwell', 'Corin', 'Dell', 'Elric', 'Fenn', 'Galen', 'Hollis', 'Ivor', 'Jory',
   'Kell', 'Larkin', 'Marlow', 'Nevin', 'Orrin', 'Perrin', 'Quillan', 'Rook', 'Sable', 'Tarn',
 ]
-const FAMILY = [
+export const FAMILY = [
   'Ashfen', 'Barrowmere', 'Cranemoor', 'Dunwick', 'Elmsworth', 'Fallowby', 'Garrowfen', 'Hawthorn', 'Ilsley', 'Jarrow',
   'Kestrelby', 'Larkspur', 'Mossvale', 'Northcott', 'Oakhurst', 'Pellow', 'Quarrystone', 'Rushmere', 'Stonebrook', 'Thornbury',
 ]
@@ -44,28 +44,28 @@ const CLUB_NAMES = [
   'Misthaven Rovers', 'Northwick Albion', 'Oakenshade City', 'Pinecrest Athletic', 'Quarrystone Town', 'Redmarsh United',
   'Silverdell Rovers', 'Thornvale Albion', 'Umberfield City', 'Violetmoor Athletic', 'Westmere Town', 'Yarrowfen United',
 ]
-const COLOURS: [string, string][] = [
+export const COLOURS: [string, string][] = [
   ['#8f1d2c', '#f2e8d8'], ['#1f4d8f', '#ecc42a'], ['#2e6b3a', '#f2e8d8'], ['#5a2a7a', '#ecc42a'],
   ['#b3541e', '#1d1712'], ['#1d5c6b', '#f2e8d8'], ['#8f6b1d', '#1d1712'], ['#6b1d4d', '#f2e8d8'],
   ['#2b3d7a', '#ecc42a'], ['#4a5d23', '#f2e8d8'], ['#7a2b2b', '#f2e8d8'], ['#2b7a6b', '#1d1712'],
 ]
-const COUNTRIES = ['ENG', 'FRA', 'ITA', 'ESP', 'GER', 'NED', 'POR', 'BEL']
-const PARTITIONS = [
+export const COUNTRIES = ['ENG', 'FRA', 'ITA', 'ESP', 'GER', 'NED', 'POR', 'BEL']
+export const PARTITIONS = [
   'plain', 'per-pale', 'per-fess', 'per-bend', 'per-bend-sinister',
   'per-saltire', 'per-chevron', 'quarterly', 'chief', 'bordure',
 ]
-const CHARGES = [
+export const CHARGES = [
   'aquila', 'leo', 'stella', 'corona', 'arbor', 'navis', 'turris', 'draco', 'luna', 'sol', 'fulmen', 'rota',
 ]
-const PATTERNS = ['plain', 'stripes', 'hoops', 'halves']
-const POSITIONS: Record<string, string[]> = {
+export const PATTERNS = ['plain', 'stripes', 'hoops', 'halves']
+export const POSITIONS: Record<string, string[]> = {
   goalkeeper: ['GK'],
   defender: ['CDF', 'LDF', 'RDF'],
   midfielder: ['CMF', 'CDM', 'LMF', 'RMF', 'CAM'],
   forward: ['CFW', 'LFW', 'RFW'],
 }
 
-const clamp = (value: number): number => Math.max(0, Math.min(255, value))
+export const clamp = (value: number): number => Math.max(0, Math.min(255, value))
 
 function nameOf(index: number): string {
   const given = GIVEN[index % GIVEN.length]!

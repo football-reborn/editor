@@ -11,6 +11,7 @@ import type { AlmanacInfo, Skipped } from '../core/types.ts'
 import type { Key } from '../i18n/en.ts'
 import { formatCount, hasCopy, t } from '../i18n/t.ts'
 import { errorCode, skippedPage, useAlmanacs } from '../stores/almanacs.ts'
+import { progressText } from '../stores/checks.ts'
 import type { ImportResult, Progress } from '../worker/client.ts'
 
 /** The plain words for an import's error code, or the general fault line for a code with no copy. */
@@ -107,7 +108,7 @@ export function Open() {
     setProgress(null)
     setBusy({ kind: 'file', label: file.name })
     try {
-      handleResult(await useAlmanacs.getState().importFile(file))
+      handleResult(await useAlmanacs.getState().importFile(file, (p) => setProgress(p)))
     } catch (err) {
       setError(errorCode(err))
     } finally {
@@ -123,7 +124,7 @@ export function Open() {
     setProgress(null)
     setBusy({ kind: 'folder', label: files[0]?.path.split('/')[0] || t('open.folder') })
     try {
-      handleResult(await useAlmanacs.getState().importFolder(files))
+      handleResult(await useAlmanacs.getState().importFolder(files, (p) => setProgress(p)))
     } catch (err) {
       setError(errorCode(err))
     } finally {
@@ -153,6 +154,7 @@ export function Open() {
     if (busy.kind === 'github' && progress?.stage === 'download') {
       return t('open.download', { repo: busy.label, mb: Math.floor(progress.done / 1e6) })
     }
+    if (progress?.stage === 'saving') return progressText(progress)
     return t('open.reading', { name: busy.label })
   }
 

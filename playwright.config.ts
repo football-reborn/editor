@@ -26,12 +26,12 @@ export default defineConfig({
   projects: [
     {
       name: 'phone',
-      testMatch: /journey\.spec\.ts|publish\.spec\.ts|tasks\.spec\.ts/,
+      testMatch: /journey\.spec\.ts|publish\.spec\.ts|tasks\.spec\.ts|big\.spec\.ts/,
       use: { viewport: { width: 360, height: 780 }, hasTouch: true },
     },
     {
       name: 'tablet',
-      testMatch: /journey\.spec\.ts|tasks\.spec\.ts/,
+      testMatch: /journey\.spec\.ts|tasks\.spec\.ts|big\.spec\.ts/,
       use: { viewport: { width: 1280, height: 800 }, hasTouch: true },
     },
     {

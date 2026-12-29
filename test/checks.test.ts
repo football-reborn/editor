@@ -51,7 +51,7 @@ test('the tab badge is OK, the number of problems, or nothing for unknown and ol
   assert.equal(checkTabText(null, 1), '')
   assert.equal(checkTabText(result(1, 0), 1), 'OK')
   assert.equal(checkTabText(result(1, 3), 1), '3')
-  assert.equal(checkTabText(result(1, 1200), 1), '1,200')
+  assert.equal(checkTabText(result(1, 1200), 1), '99+')
   assert.equal(checkTabText(result(1, 0), 2), '')
   assert.equal(checkStale(null, 1), true)
   assert.equal(checkStale(result(1), 1), false)
@@ -109,6 +109,7 @@ test('progress lines name the stage', () => {
   assert.equal(progressText({ stage: 'reading', done: 0, total: null }), t('progress.reading'))
   assert.equal(progressText({ stage: 'writing', done: 1, total: 1 }), t('progress.writing'))
   assert.equal(progressText({ stage: 'checking', done: 0, total: 1 }), t('progress.checking'))
+  assert.equal(progressText({ stage: 'saving', done: 3200, total: 12790 }), 'Saving 3,200 of 12,790')
 })
 
 test('a world size is filled by the bank or names the players and clubs the game adds', () => {

@@ -30,11 +30,11 @@ import { availableSection, PERSON_SECTIONS, sectionForPointer, sectionPresent, t
 
 const ISSUE_DELAY_MS = 500
 
-const idErrorKey = (problem: IdProblem): string | null => {
+const idErrorKey = (problem: IdProblem, born: string): string | null => {
   if (problem === null) return null
   if (problem === 'required') return t('person.id.required')
   if (problem === 'rule') return t('person.id.rule')
-  if (problem === 'year') return t('person.id.year')
+  if (problem === 'year') return t('person.id.year', { year: born.slice(0, 4) })
   return t('person.id.taken')
 }
 
@@ -148,7 +148,7 @@ export function PersonRecord({ almanacKey, id, at, wide, onBack }: {
   }
 
   const problem = changeIdOpen ? idRuleProblem(newId, born, (candidate) => candidate !== id && taken(candidate)) : null
-  const problemText = idError ?? idErrorKey(problem)
+  const problemText = idError ?? idErrorKey(problem, born)
 
   const changeId = async () => {
     if (problem !== null || doc === null) return

@@ -46,6 +46,7 @@ export interface Operations {
   importFile: { args: { file: File }; result: ImportResult }
   importFolder: { args: { files: { path: string; file: File }[] }; result: ImportResult }
   importGitHub: { args: { repo: string }; result: ImportResult }
+  duplicate: { args: { key: string; name: string }; result: AlmanacInfo }
   check: { args: { key: string }; result: CheckResult }
   exportZip: { args: { key: string; withBuild: boolean }; result: ExportZipResult }
   exportBuild: { args: { key: string }; result: ExportBuildResult }
@@ -120,6 +121,14 @@ export class RpcClient {
   constructor(worker: WorkerPort | WorkerFactory) {
     this.#factory = typeof worker === 'function' ? worker : () => worker
     this.#connect()
+  }
+
+  purge(): void {
+    try {
+      this.#connect().postMessage({ purge: true })
+    } catch {
+      // The purge is best effort.
+    }
   }
 
   call<K extends Operation>(

@@ -130,3 +130,14 @@ test('a worker messageerror also crashes the active call and the next call uses 
   factory.workers[1]!.send({ id: 2, ok: true, result })
   assert.deepEqual(await next, result)
 })
+
+test('purge posts its message outside the request queue', async () => {
+  const worker = new FakeWorker()
+  const client = new RpcClient(worker)
+  const pending = client.call('importGitHub', { repo: 'made-up/repo' })
+  client.purge()
+  assert.equal(worker.sent.length, 2)
+  assert.deepEqual(worker.sent[1], { purge: true })
+  worker.send({ id: 1, ok: true, result })
+  await pending
+})

@@ -19,6 +19,7 @@ import { TextField } from '../components/TextField.tsx'
 import type { AlmanacInfo } from '../core/types.ts'
 import { formatCount, formatDate, t } from '../i18n/t.ts'
 import { exportState, isAlmanacYear, useAlmanacs } from '../stores/almanacs.ts'
+import type { Progress } from '../worker/client.ts'
 
 const WEBSITE_URL = 'https://www.footballreborn.com'
 const FORMAT_URL = 'https://github.com/football-reborn/open-football-almanac'
@@ -56,14 +57,19 @@ function StartFooter() {
   )
 }
 
-function AlmanacRow({ a, onDelete, onDuplicate, onRename, onOpen }: {
+function AlmanacRow({ a, duplicating, duplicateProgress, onDelete, onDuplicate, onRename, onOpen }: {
   a: AlmanacInfo
+  duplicating: boolean
+  duplicateProgress: Progress | null
   onDelete: (a: AlmanacInfo) => void
   onDuplicate: (a: AlmanacInfo) => void
   onRename: (a: AlmanacInfo) => void
   onOpen: (a: AlmanacInfo) => void
 }) {
   const state = exportState(a)
+  const copyText = duplicateProgress && duplicateProgress.total !== null
+    ? t('start.copying', { done: formatCount(duplicateProgress.done), total: formatCount(duplicateProgress.total) })
+    : t('start.copying-wait')
   return (
     <li className="career-row" data-testid={`almanac-row-${a.key}`}>
       <div className="career-text flex min-w-0 flex-col gap-0.5 py-1" data-testid={`almanac-text-${a.key}`}>
@@ -73,24 +79,27 @@ function AlmanacRow({ a, onDelete, onDuplicate, onRename, onOpen }: {
         {state !== 'clean' && (
           <span className="text-warning" data-testid="almanac-export-state">{t('export.warning')}</span>
         )}
+        {duplicating && (
+          <span className="text-muted" role="status" data-testid="duplicate-progress">{copyText}</span>
+        )}
       </div>
+      <button
+        type="button" className="btn btn-primary" data-testid={`btn-open-${a.key}`} aria-label={t('start.open-label', { name: a.name })}
+        onClick={() => onOpen(a)}
+      >{t('start.open-row')}</button>
       <div className="career-keys">
         <button
           type="button" className="btn" data-testid={`btn-delete-${a.key}`} aria-label={t('start.delete-label', { name: a.name })}
-          onClick={() => onDelete(a)}
+          disabled={duplicating} onClick={() => onDelete(a)}
         >{t('start.delete')}</button>
         <button
           type="button" className="btn" data-testid={`btn-duplicate-${a.key}`} aria-label={t('start.duplicate-label', { name: a.name })}
-          onClick={() => onDuplicate(a)}
+          disabled={duplicating} onClick={() => onDuplicate(a)}
         >{t('start.duplicate')}</button>
         <button
           type="button" className="btn" data-testid={`btn-rename-${a.key}`} aria-label={t('start.rename-label', { name: a.name })}
-          onClick={() => onRename(a)}
+          disabled={duplicating} onClick={() => onRename(a)}
         >{t('start.rename')}</button>
-        <button
-          type="button" className="btn btn-primary" data-testid={`btn-open-${a.key}`} aria-label={t('start.open-label', { name: a.name })}
-          onClick={() => onOpen(a)}
-        >{t('start.open-row')}</button>
       </div>
     </li>
   )
@@ -107,6 +116,7 @@ export function Start() {
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<AlmanacInfo | null>(null)
+  const [duplicating, setDuplicating] = useState<Record<string, Progress | null>>({})
   const [renameName, setRenameName] = useState('')
   const [renameBusy, setRenameBusy] = useState(false)
   const [renameError, setRenameError] = useState<string | null>(null)
@@ -176,10 +186,20 @@ export function Start() {
 
   const duplicate = async (a: AlmanacInfo) => {
     setActionError(null)
+    setDuplicating((current) => ({ ...current, [a.key]: null }))
     try {
-      await useAlmanacs.getState().duplicate(a.key, t('start.copy-name', { name: a.name }))
+      await useAlmanacs.getState().duplicate(a.key, t('start.copy-name', { name: a.name }), (progress) => {
+        setDuplicating((current) => (Object.hasOwn(current, a.key) ? { ...current, [a.key]: progress } : current))
+      })
     } catch {
       setActionError(t('start.failed'))
+    } finally {
+      setDuplicating((current) => {
+        if (!Object.hasOwn(current, a.key)) return current
+        const next = { ...current }
+        delete next[a.key]
+        return next
+      })
     }
   }
 
@@ -243,6 +263,8 @@ export function Start() {
                   {list.map((a) => (
                     <AlmanacRow
                       key={a.key} a={a}
+                      duplicating={Object.hasOwn(duplicating, a.key)}
+                      duplicateProgress={duplicating[a.key] ?? null}
                       onDelete={(item) => { setDeleteError(null); setConfirmKey(item.key) }}
                       onDuplicate={(item) => { void duplicate(item) }}
                       onRename={askRename}
@@ -261,7 +283,7 @@ export function Start() {
           text={exportState(doomed) !== 'clean'
             ? `${t('start.delete-text', { name: doomed.name })} ${t('start.delete-unexported')}`
             : t('start.delete-text', { name: doomed.name })}
-          confirm={t('start.delete')} busy={deleting} error={deleteError}
+          confirm={deleting ? t('start.deleting') : t('start.delete')} busy={deleting} error={deleteError}
           onConfirm={() => { void remove() }} onCancel={() => setConfirmKey(null)}
         />
       )}

@@ -143,11 +143,28 @@ function worker(): RpcClient {
 }
 
 let channel: BroadcastChannel | null = null
+let pendingReload = false
+
+function reloadWhenVisible(): void {
+  pendingReload = false
+  void useAlmanacs.getState().reload()
+}
+
+function onVisibilityChange(): void {
+  if (typeof document !== 'undefined' && document.visibilityState === 'visible' && pendingReload) reloadWhenVisible()
+}
 
 function listen(): void {
   if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined' || channel) return
   channel = new BroadcastChannel(CHANNEL)
-  channel.onmessage = () => { void useAlmanacs.getState().reload() }
+  channel.onmessage = () => {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      pendingReload = true
+      return
+    }
+    reloadWhenVisible()
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange)
 }
 
 function announce(): void {
@@ -188,7 +205,7 @@ export interface Almanacs {
   close(): void
   createNew(input: NewAlmanacInput): Promise<AlmanacInfo>
   remove(key: string): Promise<void>
-  duplicate(key: string, name: string): Promise<AlmanacInfo>
+  duplicate(key: string, name: string, onProgress?: (progress: Progress) => void): Promise<AlmanacInfo>
   rename(key: string, name: string): Promise<AlmanacInfo>
   markExported(key: string, revision: number): Promise<void>
   putDoc(key: string, folder: Folder, id: string, doc: Doc): Promise<void>
@@ -197,8 +214,8 @@ export interface Almanacs {
   putManifest(key: string, doc: Doc): Promise<void>
   putMany(key: string, rows: { folder: Folder; id: string; doc: Doc }[]): Promise<void>
   renameDoc(key: string, folder: Folder, from: string, to: string): Promise<number>
-  importFile(file: File): Promise<ImportResult>
-  importFolder(files: { path: string; file: File }[]): Promise<ImportResult>
+  importFile(file: File, onProgress?: (progress: Progress) => void): Promise<ImportResult>
+  importFolder(files: { path: string; file: File }[], onProgress?: (progress: Progress) => void): Promise<ImportResult>
   importGitHub(repo: string, onProgress?: (progress: Progress) => void): Promise<ImportResult>
   check(key: string, onProgress?: (progress: Progress) => void): Promise<CheckResult>
   exportZip(key: string, withBuild: boolean, onProgress?: (progress: Progress) => void): Promise<ExportZipResult>
@@ -254,6 +271,12 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
         return
       }
       listen()
+      try {
+        const store = await getStore()
+        if (await store.hasMarked()) worker().purge()
+      } catch {
+        // The list read below reports the store's error.
+      }
       await refreshList()
     },
 
@@ -305,12 +328,13 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
       await (await getStore()).remove(key)
       if (get().openKey === key) set({ openKey: null, openInfo: null, openHeads: null, openError: null })
       await refreshList()
+      worker().purge()
       announce()
     },
 
-    async duplicate(key, name) {
+    async duplicate(key, name, onProgress) {
       await flushDrafts()
-      const info = await (await getStore()).duplicate(key, name)
+      const info = await worker().call('duplicate', { key, name }, onProgress)
       await refreshList()
       announce()
       return info
@@ -378,16 +402,16 @@ export const useAlmanacs = create<Almanacs>((set, get) => {
       return count
     },
 
-    async importFile(file) {
-      const result = await worker().call('importFile', { file })
+    async importFile(file, onProgress) {
+      const result = await worker().call('importFile', { file }, onProgress)
       askPersistOnce()
       await refreshList()
       announce()
       return result
     },
 
-    async importFolder(files) {
-      const result = await worker().call('importFolder', { files })
+    async importFolder(files, onProgress) {
+      const result = await worker().call('importFolder', { files }, onProgress)
       askPersistOnce()
       await refreshList()
       announce()
