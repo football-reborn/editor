@@ -57,6 +57,8 @@ test('sign in, choose the repository, confirm and publish a release without leak
   const apiCalls: string[] = []
   // the author's repository appears once they have created it and given access, on their way back from GitHub
   let ready = false
+  let topics: string[] = []
+  let released = false
   const release: { body: Record<string, unknown> | null } = { body: null }
 
   const api = async (route: Route) => {
@@ -72,6 +74,11 @@ test('sign in, choose the repository, confirm and publish a release without leak
       await route.fulfill({ status, headers: CORS, contentType: 'application/json', body: JSON.stringify(value) })
     }
     if (method === 'GET' && url.pathname === '/search/repositories') return respond({ items: [] })
+    // what anyone can read, signed out
+    if (method === 'GET' && url.pathname === `/repos/${REPO}`) return respond({ topics })
+    if (method === 'GET' && url.pathname === `/repos/${REPO}/releases/latest` && !request.headers().authorization) {
+      return released ? respond({ tag_name: 'v1.3' }) : respond({ message: 'Not Found' }, 404)
+    }
     if (request.headers().authorization !== `Bearer ${TOKEN}`) {
       await respond({ message: 'Bad credentials' }, 401)
       return
@@ -90,7 +97,7 @@ test('sign in, choose the repository, confirm and publish a release without leak
           private: false,
           archived: false,
           permissions: { push: true },
-          topics: [],
+          topics,
         }],
       })
     }
@@ -120,6 +127,7 @@ test('sign in, choose the repository, confirm and publish a release without leak
     }
     if (method === 'POST' && url.pathname === `/repos/${REPO}/releases`) {
       release.body = request.postDataJSON() as Record<string, unknown>
+      released = true
       return respond({ tag_name: 'v1.3', name: 'v1.3', html_url: RELEASE_URL }, 201)
     }
     return respond({ message: 'Not Found' }, 404)
@@ -203,12 +211,13 @@ test('sign in, choose the repository, confirm and publish a release without leak
   await expect(page.getByTestId('link-github-choose-repos')).toHaveAttribute(
     'href', 'https://github.com/apps/test-app-slug/installations/new',
   )
-  await expect(page.getByTestId('publish-step-create')).toHaveAttribute('data-done', 'true')
+  await expect(page.getByTestId('publish-step-create')).toHaveAttribute('data-done', 'false')
+  await expect(page.getByTestId('publish-step-create')).toContainText('Topic missing')
   await expect(page.getByTestId('publish-step-access')).toHaveAttribute('data-done', 'true')
-  await expect(page.getByTestId('publish-step-create')).toContainText('✓ Done')
+  await expect(page.getByTestId('publish-step-access')).toContainText('✓ Done')
   await expect(page.getByTestId('publish-step-publish')).toHaveAttribute('data-done', 'false')
   await expect(page.getByTestId('publish-step-publish')).not.toContainText('✓ Done')
-  await expect(page.getByTestId('publish-step-list')).toContainText('paste open-football-almanac under Topics')
+  await expect(page.getByTestId('publish-step-create')).toContainText('paste open-football-almanac under Topics')
   await expect(page.getByTestId('btn-github-publish')).toBeEnabled()
   await expectNoSideScroll(page)
 
@@ -223,7 +232,7 @@ test('sign in, choose the repository, confirm and publish a release without leak
   await expect(page.getByTestId('export-publish-done')).toContainText('Published')
   await expect(page.getByTestId('link-github-release')).toHaveAttribute('href', RELEASE_URL)
   await expect(page.getByTestId('export-publish-topic')).toContainText(
-    'Now do step 4, so that players find it in the game.',
+    'Its topic is missing: do the second half of step 1, so that players find it in the game.',
   )
   await expect(page.getByTestId('link-github-repo')).toHaveAttribute('href', `https://github.com/${REPO}`)
   await expect(page.getByTestId('field-github-tag')).toHaveValue('v1.4')
@@ -236,6 +245,18 @@ test('sign in, choose the repository, confirm and publish a release without leak
   expect(local).not.toContain(TOKEN)
   await assertNoToken(page)
   await expectNoSideScroll(page)
+
+  // without the topic the bank is out of the game's list, and the page says so, signed in and signed out
+  await expect(page.getByTestId('export-unlisted')).toContainText('One step is missing')
+  await page.getByTestId('btn-go-list').click()
+  await expect(page.getByTestId('link-github-repo')).toBeInViewport()
+  await page.getByTestId('btn-github-out').click()
+  await expect(page.getByTestId('export-unlisted')).toContainText(REPO)
+  await expect(page.getByTestId('link-github-repo')).toHaveAttribute('href', `https://github.com/${REPO}`)
+  await expectNoSideScroll(page)
+  topics = ['open-football-almanac']
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  await expect(page.getByTestId('export-unlisted')).toHaveCount(0)
 })
 
 test('a callback with a different state removes the query, restores the hash and makes no request', async ({ page }) => {

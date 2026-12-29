@@ -36,6 +36,8 @@ export type OnBytes = (received: number) => void
 
 export interface GitHub {
   search(): Promise<RepoInfo[]>
+  /** Whether a repository is published but out of the game's list: it has a release and lacks the topic. */
+  unlisted(repo: string): Promise<boolean>
   download(repo: string, onBytes?: OnBytes): Promise<{ bytes: Uint8Array; version: string | null }>
 }
 
@@ -120,6 +122,20 @@ export function createGitHub(fetch: FetchLike = globalThis.fetch): GitHub {
     return bytes
   }
 
+  async function unlisted(repo: string): Promise<boolean> {
+    if (!validRepo(repo)) return false
+    const init: RequestInit = { headers: { Accept: ACCEPT_JSON }, cache: 'no-store' }
+    const repoRes = await request(`https://api.github.com/repos/${repo}`, init)
+    if (repoRes.status === 404) return false
+    if (!isOk(repoRes)) throw statusError(repoRes)
+    const data = await readJson(repoRes)
+    if (!isDoc(data) || !Array.isArray(data.topics) || data.topics.includes(TOPIC)) return false
+    const releaseRes = await request(`https://api.github.com/repos/${repo}/releases/latest`, init)
+    if (releaseRes.status === 404) return false
+    if (!isOk(releaseRes)) throw statusError(releaseRes)
+    return true
+  }
+
   /** The built file at a commit or branch. */
   async function build(repo: string, ref: string, onBytes?: OnBytes): Promise<Uint8Array> {
     const res = await request(`https://raw.githubusercontent.com/${repo}/${ref}/build/almanac.json`)
@@ -162,6 +178,7 @@ export function createGitHub(fetch: FetchLike = globalThis.fetch): GitHub {
   }
 
   return {
+    unlisted,
     async search() {
       const res = await request(SEARCH_URL, { headers: { Accept: ACCEPT_JSON } })
       if (!isOk(res)) throw statusError(res)

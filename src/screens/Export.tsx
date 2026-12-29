@@ -12,7 +12,7 @@ import { OutLink } from '../components/OutLink.tsx'
 import { SelectField } from '../components/SelectField.tsx'
 import { Spinner } from '../components/Spinner.tsx'
 import { TextField } from '../components/TextField.tsx'
-import { TOPIC } from '../core/github.ts'
+import { TOPIC, createGitHub } from '../core/github.ts'
 import { slugOf } from '../core/ids.ts'
 import { latestTag, listRepos, nextTag, validTag, type PublishRepo } from '../core/publish.ts'
 import type { Key } from '../i18n/en.ts'
@@ -102,6 +102,9 @@ export function Export() {
   const problems = current ? current.total : 0
   const hasProblems = known && problems > 0
 
+  const [releasedRepo, setReleasedRepo] = useState('')
+  const [unlistedRepo, setUnlistedRepo] = useState('')
+  const topicStep = useRef<HTMLLIElement>(null)
   const [checkRunning, setCheckRunning] = useState(false)
   const [checkProgress, setCheckProgress] = useState<Progress | null>(null)
   const [checkError, setCheckError] = useState<string | null>(null)
@@ -267,6 +270,7 @@ export function Export() {
       try {
         const latest = await latestTag(token, selectedRepo)
         if (!live) return
+        setReleasedRepo(latest === null ? '' : selectedRepo)
         if (!tagEdited.current) setReleaseTag(nextTag(latest))
       } catch (err) {
         if (!live) return
@@ -280,6 +284,27 @@ export function Export() {
   }, [githubStatus, key, selectedRepo, refreshTick])
 
   const [topicCopied, setTopicCopied] = useState(false)
+
+  // signed out, the repository this bank was last published to is read from GitHub's public data
+  useEffect(() => {
+    setUnlistedRepo('')
+    const repo = GITHUB_LOGIN && key !== '' ? savedRepo(key) : ''
+    if (repo === '' || githubStatus === 'in' || githubStatus === 'signing') return
+    let live = true
+    const read = (): void => {
+      createGitHub().unlisted(repo).then(
+        (missing) => { if (live) setUnlistedRepo(missing ? repo : '') },
+        () => { /* without an answer from GitHub nothing is said */ },
+      )
+    }
+    const onVisible = (): void => { if (document.visibilityState === 'visible') read() }
+    read()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      live = false
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [githubStatus, key])
 
   const startSignIn = async (): Promise<void> => {
     setPublishError(null)
@@ -323,6 +348,7 @@ export function Export() {
       if (liveRef.current) {
         countExport()
         setPublished({ url: result.url, repo: selectedRepo, tag: releaseTag })
+        setReleasedRepo(selectedRepo)
         rememberRepo(key, selectedRepo)
         tagEdited.current = false
         setReleaseTag(nextTag(releaseTag))
@@ -403,6 +429,20 @@ export function Export() {
     </p>
   )
 
+  const missingRepo = githubStatus !== 'in' ? unlistedRepo : selectedRepo !== '' && releasedRepo === selectedRepo && !listed ? selectedRepo : ''
+  const listHelp = (repo: string) => (
+    <>
+      <p className="t-note m-0 text-muted">{t('export.publish.list-text', { topic: TOPIC })}</p>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className="btn" data-testid="btn-copy-topic" onClick={() => { void copyTopic() }}>
+          {t(topicCopied ? 'export.publish.copied' : 'export.publish.copy-topic')}
+        </button>
+        {repo !== '' && (
+          <OutLink framed href={`https://github.com/${repo}`} id="link-github-repo">{t('export.publish.open-repo')}</OutLink>
+        )}
+      </div>
+    </>
+  )
   const doneMark = <span className="step-done">{t('export.publish.step-done')}</span>
 
   const playRole = play && (play.state === 'blocked' || play.state === 'refused') ? 'alert' : 'status'
@@ -424,6 +464,20 @@ export function Export() {
           )}
           {warning && <p role="status" className="m-0 text-warning" data-testid="export-warning">{warning}</p>}
         </section>
+
+        {missingRepo !== '' && (
+          <section className="panel panel-need flex flex-col gap-2" role="status" data-testid="export-unlisted">
+            <h2 className="m-0 font-semibold text-warning">{t('export.publish.missing-title')}</h2>
+            <p className="m-0 wrap-anywhere">{t('export.publish.missing-text', { repo: missingRepo })}</p>
+            {githubStatus === 'in' ? (
+              <div className="flex">
+                <button type="button" className="btn" data-testid="btn-go-list" onClick={() => topicStep.current?.scrollIntoView({ block: 'center' })}>
+                  {t('export.publish.missing-go')}
+                </button>
+              </div>
+            ) : listHelp(missingRepo)}
+          </section>
+        )}
 
         {checkRunning && (
           <div className="flex items-center gap-3" role="status" data-testid="export-check-progress">
@@ -550,10 +604,12 @@ export function Export() {
                 </button>
               </div>
               <ol className="publish-steps">
-                <li className="flex flex-col gap-2" data-testid="publish-step-create" data-done={hasRepo}>
-                  <h3 className="m-0 font-semibold">{t('export.publish.create-title')}{hasRepo && doneMark}</h3>
+                <li ref={topicStep} className="flex flex-col gap-2" data-testid="publish-step-create" data-done={listed}>
+                  <h3 className="m-0 font-semibold">{t('export.publish.create-title')}{listed && doneMark}
+                    {hasRepo && !listed && <span className="step-missing">{t('export.publish.step-missing')}</span>}</h3>
                   <p className="t-note m-0 text-muted">{t('export.publish.create-text')}</p>
                   <div className="flex"><OutLink framed href={newRepoUrl(info?.name ?? '')} id="link-github-new-repo">{t('export.publish.new')}</OutLink></div>
+                  {listed ? <p className="t-note m-0 text-muted">{t('export.publish.list-done', { topic: TOPIC })}</p> : listHelp(selectedRepo)}
                 </li>
                 <li className="flex flex-col gap-2" data-testid="publish-step-access" data-done={hasRepo}>
                   <h3 className="m-0 font-semibold">{t('export.publish.access-title')}{hasRepo && doneMark}</h3>
@@ -628,22 +684,6 @@ export function Export() {
                       <p className={`t-note m-0 ${listed ? 'text-muted' : 'text-warning'}`} data-testid="export-publish-topic">
                         {t(listed ? 'export.publish.listed' : 'export.publish.topic')}
                       </p>
-                    </div>
-                  )}
-                </li>
-                <li className="flex flex-col gap-2" data-testid="publish-step-list" data-done={listed}>
-                  <h3 className="m-0 font-semibold">{t('export.publish.list-title')}{listed && doneMark}</h3>
-                  <p className="t-note m-0 text-muted">
-                    {t(listed ? 'export.publish.list-done' : 'export.publish.list-text', { topic: TOPIC })}
-                  </p>
-                  {!listed && (
-                    <div className="flex flex-wrap gap-3">
-                      <button type="button" className="btn" data-testid="btn-copy-topic" onClick={() => { void copyTopic() }}>
-                        {t(topicCopied ? 'export.publish.copied' : 'export.publish.copy-topic')}
-                      </button>
-                      {selectedRepo !== '' && (
-                        <OutLink framed href={`https://github.com/${selectedRepo}`} id="link-github-repo">{t('export.publish.open-repo')}</OutLink>
-                      )}
                     </div>
                   )}
                 </li>

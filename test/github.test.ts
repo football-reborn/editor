@@ -172,3 +172,14 @@ test('download cancels a build stream past 100 MiB', async () => {
   await assert.rejects(createGitHub(fetch).download('a/b'), (err: unknown) => err instanceof GitHubError && err.code === 'too-large')
   assert.equal(cancelled, true)
 })
+
+test('a repository is unlisted when it has a release and lacks the topic', async () => {
+  const at = (topics: string[], release: number): FetchLike => async (url) => (
+    url.endsWith('/releases/latest') ? json({ tag_name: 'v1.0' }, release) : json({ topics })
+  )
+  assert.equal(await createGitHub(at([], 200)).unlisted('a/b'), true)
+  assert.equal(await createGitHub(at([TOPIC], 200)).unlisted('a/b'), false)
+  assert.equal(await createGitHub(at([], 404)).unlisted('a/b'), false)
+  assert.equal(await createGitHub(async () => json({}, 404)).unlisted('a/b'), false)
+  await assert.rejects(createGitHub(async () => json({}, 403)).unlisted('a/b'), GitHubError)
+})

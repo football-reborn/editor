@@ -138,7 +138,8 @@ async function request(
     Accept: ACCEPT_JSON,
     Authorization: `Bearer ${token}`,
   }
-  const init: RequestInit = { method, headers }
+  // GitHub lets a browser keep an answer for a minute, and the author comes back from GitHub sooner than that
+  const init: RequestInit = { method, headers, cache: 'no-store' }
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
     init.body = JSON.stringify(options.body)
