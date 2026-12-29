@@ -324,9 +324,10 @@ export async function publish(input: PublishInput, fetch: FetchLike = globalThis
   report()
 
   const tagRes = await request(fetch, token, `${API}/repos/${repoPath(repo)}/git/ref/tags/${encodeURIComponent(tag)}`, {
-    allow: [404],
+    allow: [404, 409],
   })
-  if (tagRes.status !== 404) throw new PublishError('tag-taken', 'the tag already exists')
+  // 409: the repository is empty, so it has no tag
+  if (tagRes.status !== 404 && tagRes.status !== 409) throw new PublishError('tag-taken', 'the tag already exists')
 
   let headRes = await readRef(fetch, token, repo, branch, [404, 409])
   if (headRes.status === 404 || headRes.status === 409) {

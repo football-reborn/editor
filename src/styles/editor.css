@@ -238,3 +238,9 @@
   .export-download-row > p { flex: 1 1 0; min-width: 0; }
   .export-download-row > .btn { flex: none; }
 }
+/* the three steps of a publication: a number in a plate beside each, and a line between them */
+.publish-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.publish-steps > li { position: relative; counter-increment: step; padding: 16px 0 16px 40px; border-top: 1px solid var(--color-line); }
+.publish-steps > li::before { content: counter(step); position: absolute; left: 0; top: 14px; width: 28px; height: 28px; display: grid; place-items: center;
+  background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; }
+.publish-steps > li[data-done='true']::before { content: '✓' / 'Done'; background: var(--color-raised); color: var(--color-success); }

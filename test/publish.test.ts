@@ -152,6 +152,7 @@ class FakeGitHub {
       const tag = decodeURIComponent(tagMatch[1]!)
       const release = this.releases.find((item) => item.tag_name === tag)
       const sha = this.tags.get(tag) ?? release?.target_commitish ?? (release ? 'release-sha' : undefined)
+      if (sha === undefined && this.branches.size === 0) return json({ message: 'Git Repository is empty.' }, this.emptyStatus)
       if (sha === undefined) return json({ message: 'Not Found' }, 404)
       return json({ ref: `refs/tags/${tag}`, object: { sha, type: 'commit' } })
     }

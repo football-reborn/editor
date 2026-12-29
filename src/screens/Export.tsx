@@ -13,6 +13,7 @@ import { SelectField } from '../components/SelectField.tsx'
 import { Spinner } from '../components/Spinner.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { TOPIC } from '../core/github.ts'
+import { slugOf } from '../core/ids.ts'
 import { latestTag, listRepos, nextTag, validTag, type PublishRepo } from '../core/publish.ts'
 import type { Key } from '../i18n/en.ts'
 import { formatCount, formatDateTime, hasCopy, t } from '../i18n/t.ts'
@@ -29,6 +30,11 @@ import type { Progress } from '../worker/client.ts'
 import { AlmanacFrame } from './AlmanacFrame.tsx'
 
 const NEW_REPO_URL = 'https://github.com/new'
+
+/** GitHub's form for a new repository, with the bank's name and Public filled in. */
+function newRepoUrl(name: string): string {
+  return `${NEW_REPO_URL}?${new URLSearchParams({ name: slugOf(name), visibility: 'public' }).toString()}`
+}
 
 /** The plain words for a publish error code, or the general fault line for a code with no copy. */
 function publishErrorText(code: string): string {
@@ -273,6 +279,8 @@ export function Export() {
     return () => { live = false }
   }, [githubStatus, key, selectedRepo, refreshTick])
 
+  const [topicCopied, setTopicCopied] = useState(false)
+
   const startSignIn = async (): Promise<void> => {
     setPublishError(null)
     setLoadError(null)
@@ -376,6 +384,24 @@ export function Export() {
       }
     })()
   }
+
+  const hasRepo = repos !== null && repos.length > 0
+  const listed = (repos?.find((repo) => repo.repo === selectedRepo)?.topics ?? []).includes(TOPIC)
+  const copyTopic = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(TOPIC)
+      if (liveRef.current) setTopicCopied(true)
+    } catch {
+      // a refused clipboard leaves the topic to be typed from the step's text
+    }
+  }
+
+  const shownError = publishError ?? loadError
+  const errorNote = shownError && (
+    <p role="alert" className="panel panel-need m-0 text-danger" data-testid="export-publish-error">
+      {publishErrorText(shownError)}
+    </p>
+  )
 
   const playRole = play && (play.state === 'blocked' || play.state === 'refused') ? 'alert' : 'status'
 
@@ -498,6 +524,7 @@ export function Export() {
 
         <section className={`panel flex flex-col ${GITHUB_LOGIN ? 'gap-3' : 'gap-2'}`} data-testid="export-publish">
           <h2 className="t-label m-0 text-muted">{t('export.publish')}</h2>
+          <p className="m-0" data-testid="export-publish-gain">{t('export.publish.gain')}</p>
           {!GITHUB_LOGIN ? (
             <>
               <ol className="m-0 flex list-decimal flex-col gap-2 pl-5">
@@ -520,77 +547,105 @@ export function Export() {
                   {t('export.publish.sign-out')}
                 </button>
               </div>
-              <div className="flex flex-wrap gap-3">
-                <OutLink href={NEW_REPO_URL} id="link-github-new-repo">{t('export.publish.new')}</OutLink>
-                <OutLink
-                  href={`https://github.com/apps/${GITHUB_APP_SLUG}/installations/new`}
-                  id="link-github-choose-repos"
-                >{t('export.publish.choose')}</OutLink>
-              </div>
-              {repos === null ? (
-                <div className="flex items-center gap-3" role="status" data-testid="export-publish-repos-loading">
-                  <Spinner label={t('progress.working')} />
-                  <p className="m-0">{t('progress.working')}</p>
-                </div>
-              ) : repos.length === 0 ? (
-                <p className="t-note m-0 text-muted" data-testid="export-publish-no-repo">{t('export.publish.no-repo')}</p>
-              ) : (
-                <SelectField
-                  id="field-github-repo"
-                  label={t('export.publish.repository')}
-                  value={selectedRepo}
-                  options={repos.map((repo) => ({ value: repo.repo, label: repo.repo }))}
-                  disabled={publishBusy}
-                  onChange={(value) => {
-                    tagEdited.current = false
-                    setSelectedRepo(value)
-                    setPublished(null)
-                    setPublishError(null)
-                    rememberRepo(key, value)
-                  }}
-                />
-              )}
-              <TextField
-                id="field-github-tag"
-                label={t('export.publish.tag')}
-                value={releaseTag}
-                disabled={publishBusy}
-                onChange={(value) => {
-                  tagEdited.current = true
-                  setReleaseTag(value)
-                  setPublished(null)
-                }}
-              />
-              <div className="flex flex-wrap justify-end">
-                <button
-                  type="button" className="btn btn-primary" data-testid="btn-github-publish"
-                  disabled={
-                    publishBusy || busy !== null || !known || hasProblems || selectedRepo === ''
-                    || !validTag(releaseTag) || githubStatus !== 'in'
-                  }
-                  onClick={() => { setPublishError(null); setConfirmOpen(true) }}
-                >{t('export.publish.publish')}</button>
-              </div>
-              {publishBusy && (
-                <div className="flex items-center gap-3" role="status" data-testid="export-publish-progress">
-                  <Spinner label={progressText(publishProgress)} />
-                  <p className="m-0">{progressText(publishProgress)}</p>
-                </div>
-              )}
-              {published && (
-                <div className="flex flex-col gap-1" role="status" data-testid="export-publish-done">
-                  <p className="m-0 text-success">
-                    {t('export.publish.published')}{' '}
-                    <OutLink href={published.url} id="link-github-release">{published.tag}</OutLink>
-                  </p>
-                  {!((repos?.find((repo) => repo.repo === published.repo)?.topics) ?? []).includes(TOPIC) && (
-                    <p className="t-note m-0 text-warning" data-testid="export-publish-topic">
-                      {t('export.publish.topic')}{' '}
-                      <OutLink href={`https://github.com/${published.repo}`} id="link-github-repo">{published.repo}</OutLink>
-                    </p>
+              <ol className="publish-steps">
+                <li className="flex flex-col gap-2" data-testid="publish-step-create" data-done={hasRepo}>
+                  <h3 className="m-0 font-semibold">{t('export.publish.create-title')}</h3>
+                  <p className="t-note m-0 text-muted">{t('export.publish.create-text')}</p>
+                  <div className="flex"><OutLink framed href={newRepoUrl(info?.name ?? '')} id="link-github-new-repo">{t('export.publish.new')}</OutLink></div>
+                </li>
+                <li className="flex flex-col gap-2" data-testid="publish-step-access" data-done={hasRepo}>
+                  <h3 className="m-0 font-semibold">{t('export.publish.access-title')}</h3>
+                  <p className="t-note m-0 text-muted">{t('export.publish.access-text')}</p>
+                  <div className="flex">
+                    <OutLink
+                      framed href={`https://github.com/apps/${GITHUB_APP_SLUG}/installations/new`}
+                      id="link-github-choose-repos"
+                    >{t('export.publish.choose')}</OutLink>
+                  </div>
+                </li>
+                <li className="flex flex-col gap-3" data-testid="publish-step-publish" data-done={published !== null}>
+                  <h3 className="m-0 font-semibold">{t('export.publish.publish-title')}</h3>
+                  {repos === null ? (
+                    <div className="flex items-center gap-3" role="status" data-testid="export-publish-repos-loading">
+                      <Spinner label={t('progress.working')} />
+                      <p className="m-0">{t('progress.working')}</p>
+                    </div>
+                  ) : repos.length === 0 ? (
+                    <p className="t-note m-0 text-muted" data-testid="export-publish-no-repo">{t('export.publish.no-repo')}</p>
+                  ) : (
+                    <SelectField
+                      id="field-github-repo"
+                      label={t('export.publish.repository')}
+                      value={selectedRepo}
+                      options={repos.map((repo) => ({ value: repo.repo, label: repo.repo }))}
+                      disabled={publishBusy}
+                      onChange={(value) => {
+                        tagEdited.current = false
+                        setSelectedRepo(value)
+                        setPublished(null)
+                        setPublishError(null)
+                        rememberRepo(key, value)
+                      }}
+                    />
                   )}
-                </div>
-              )}
+                  <TextField
+                    id="field-github-tag"
+                    label={t('export.publish.tag')}
+                    hint={t('export.publish.tag-hint')}
+                    value={releaseTag}
+                    disabled={publishBusy}
+                    onChange={(value) => {
+                      tagEdited.current = true
+                      setReleaseTag(value)
+                      setPublished(null)
+                    }}
+                  />
+                  <div className="flex flex-wrap justify-end">
+                    <button
+                      type="button" className="btn btn-primary" data-testid="btn-github-publish"
+                      disabled={
+                        publishBusy || busy !== null || !known || hasProblems || selectedRepo === ''
+                        || !validTag(releaseTag) || githubStatus !== 'in'
+                      }
+                      onClick={() => { setPublishError(null); setConfirmOpen(true) }}
+                    >{t('export.publish.publish')}</button>
+                  </div>
+                  {publishBusy && (
+                    <div className="flex items-center gap-3" role="status" data-testid="export-publish-progress">
+                      <Spinner label={progressText(publishProgress)} />
+                      <p className="m-0">{progressText(publishProgress)}</p>
+                    </div>
+                  )}
+                  {errorNote}
+                  {published && (
+                    <div className="flex flex-col gap-1" role="status" data-testid="export-publish-done">
+                      <p className="m-0 text-success">
+                        {t('export.publish.published')}{' '}
+                        <OutLink href={published.url} id="link-github-release">{published.tag}</OutLink>
+                      </p>
+                      <p className={`t-note m-0 ${listed ? 'text-muted' : 'text-warning'}`} data-testid="export-publish-topic">
+                        {t(listed ? 'export.publish.listed' : 'export.publish.topic')}
+                      </p>
+                    </div>
+                  )}
+                </li>
+                <li className="flex flex-col gap-2" data-testid="publish-step-list" data-done={listed}>
+                  <h3 className="m-0 font-semibold">{t('export.publish.list-title')}</h3>
+                  <p className="t-note m-0 text-muted">
+                    {t(listed ? 'export.publish.list-done' : 'export.publish.list-text', { topic: TOPIC })}
+                  </p>
+                  {!listed && (
+                    <div className="flex flex-wrap gap-3">
+                      <button type="button" className="btn" data-testid="btn-copy-topic" onClick={() => { void copyTopic() }}>
+                        {t(topicCopied ? 'export.publish.copied' : 'export.publish.copy-topic')}
+                      </button>
+                      {selectedRepo !== '' && (
+                        <OutLink framed href={`https://github.com/${selectedRepo}`} id="link-github-repo">{t('export.publish.open-repo')}</OutLink>
+                      )}
+                    </div>
+                  )}
+                </li>
+              </ol>
             </div>
           ) : githubStatus === 'signing' ? (
             <div className="flex items-center gap-3" role="status" data-testid="export-publish-signing">
@@ -602,11 +657,13 @@ export function Export() {
               {githubStatus === 'failed' && (
                 <p role="alert" className="m-0 text-danger" data-testid="github-login-failed">{t('export.publish.login-failed')}</p>
               )}
-              <div className="flex flex-wrap">
+              <p className="t-note m-0 text-muted" data-testid="export-publish-need">{t('export.publish.need')}</p>
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button" className="btn btn-primary" data-testid="btn-github-in"
                   onClick={() => { void startSignIn() }}
                 >{t('export.publish.sign-in')}</button>
+                <OutLink href="https://github.com/signup" id="link-github-signup">{t('export.publish.account')}</OutLink>
               </div>
               <details className="flex flex-col gap-2">
                 <summary className="t-label cursor-pointer text-muted">{t('export.publish.by-hand')}</summary>
@@ -622,11 +679,7 @@ export function Export() {
               </details>
             </div>
           )}
-          {(publishError ?? loadError) && (
-            <p role="alert" className="panel panel-need m-0 text-danger" data-testid="export-publish-error">
-              {publishErrorText((publishError ?? loadError)!)}
-            </p>
-          )}
+          {githubStatus !== 'in' && errorNote}
           {confirmOpen && githubStatus === 'in' && (
             <ConfirmDialog
               id="github"

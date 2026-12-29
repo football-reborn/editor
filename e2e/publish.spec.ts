@@ -55,6 +55,8 @@ test('sign in, choose the repository, confirm and publish a release without leak
   const authorizeUrls: string[] = []
   const tokenBodies: { code?: string; verifier?: string }[] = []
   const apiCalls: string[] = []
+  // the author's repository appears once they have created it and given access, on their way back from GitHub
+  let ready = false
   const release: { body: Record<string, unknown> | null } = { body: null }
 
   const api = async (route: Route) => {
@@ -79,6 +81,7 @@ test('sign in, choose the repository, confirm and publish a release without leak
       return respond({ total_count: 1, installations: [{ id: 7 }] })
     }
     if (method === 'GET' && url.pathname === '/user/installations/7/repositories') {
+      if (!ready) return respond({ total_count: 0, repositories: [] })
       return respond({
         total_count: 1,
         repositories: [{
@@ -167,7 +170,9 @@ test('sign in, choose the repository, confirm and publish a release without leak
   await page.getByTestId('tab-export').click()
   await expect(page.getByTestId('export-screen')).toBeVisible()
   await expect(page.getByTestId('btn-github-in')).toBeVisible()
-  await expect(page.getByText('Publish by hand')).toBeVisible()
+  await expect(page.getByText('Publish by hand', { exact: true })).toBeVisible()
+  await expect(page.getByTestId('export-publish-gain')).toBeVisible()
+  await expect(page.getByTestId('link-github-signup')).toHaveAttribute('href', 'https://github.com/signup')
   await expectNoSideScroll(page)
 
   await page.getByTestId('btn-github-in').click()
@@ -187,12 +192,21 @@ test('sign in, choose the repository, confirm and publish a release without leak
   expect(page.url()).toContain(`#/a/${encodeURIComponent(key)}/export`)
   await assertNoToken(page)
 
+  await expect(page.getByTestId('export-publish-no-repo')).toBeVisible()
+  await expect(page.getByTestId('publish-step-create')).toHaveAttribute('data-done', 'false')
+  await expect(page.getByTestId('btn-github-publish')).toBeDisabled()
+  ready = true
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) })
   await expect(page.getByTestId('field-github-repo')).toHaveValue(REPO)
   await expect(page.getByTestId('field-github-tag')).toHaveValue('v1.3')
-  await expect(page.getByTestId('link-github-new-repo')).toHaveAttribute('href', 'https://github.com/new')
+  await expect(page.getByTestId('link-github-new-repo')).toHaveAttribute('href', /^https:\/\/github\.com\/new\?name=[a-z0-9-]+&visibility=public$/)
   await expect(page.getByTestId('link-github-choose-repos')).toHaveAttribute(
     'href', 'https://github.com/apps/test-app-slug/installations/new',
   )
+  await expect(page.getByTestId('publish-step-create')).toHaveAttribute('data-done', 'true')
+  await expect(page.getByTestId('publish-step-access')).toHaveAttribute('data-done', 'true')
+  await expect(page.getByTestId('publish-step-publish')).toHaveAttribute('data-done', 'false')
+  await expect(page.getByTestId('publish-step-list')).toContainText('paste open-football-almanac under Topics')
   await expect(page.getByTestId('btn-github-publish')).toBeEnabled()
   await expectNoSideScroll(page)
 
@@ -207,7 +221,7 @@ test('sign in, choose the repository, confirm and publish a release without leak
   await expect(page.getByTestId('export-publish-done')).toContainText('Published')
   await expect(page.getByTestId('link-github-release')).toHaveAttribute('href', RELEASE_URL)
   await expect(page.getByTestId('export-publish-topic')).toContainText(
-    "Add the topic open-football-almanac in the repository's About settings, so that the game lists it.",
+    'Now do step 4, so that players find it in the game.',
   )
   await expect(page.getByTestId('link-github-repo')).toHaveAttribute('href', `https://github.com/${REPO}`)
   await expect(page.getByTestId('field-github-tag')).toHaveValue('v1.4')
