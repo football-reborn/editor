@@ -983,6 +983,7 @@ export const en = {
   'export.publish.gain': 'Every player finds your DNA bank in the game, in the list of DNA banks, and gets each new release you publish.',
   'export.publish.need': 'It is kept on GitHub, a free site for public files. You need an account there.',
   'export.publish.account': 'Create an account',
+  'export.publish.step-done': '✓ Done',
   'export.publish.create-title': 'Create a repository',
   'export.publish.create-text': 'On GitHub, press Create repository. Leave it Public and empty. Skip this step if you have one.',
   'export.publish.access-title': 'Give the editor access',

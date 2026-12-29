@@ -403,6 +403,8 @@ export function Export() {
     </p>
   )
 
+  const doneMark = <span className="step-done">{t('export.publish.step-done')}</span>
+
   const playRole = play && (play.state === 'blocked' || play.state === 'refused') ? 'alert' : 'status'
 
   return (
@@ -549,12 +551,12 @@ export function Export() {
               </div>
               <ol className="publish-steps">
                 <li className="flex flex-col gap-2" data-testid="publish-step-create" data-done={hasRepo}>
-                  <h3 className="m-0 font-semibold">{t('export.publish.create-title')}</h3>
+                  <h3 className="m-0 font-semibold">{t('export.publish.create-title')}{hasRepo && doneMark}</h3>
                   <p className="t-note m-0 text-muted">{t('export.publish.create-text')}</p>
                   <div className="flex"><OutLink framed href={newRepoUrl(info?.name ?? '')} id="link-github-new-repo">{t('export.publish.new')}</OutLink></div>
                 </li>
                 <li className="flex flex-col gap-2" data-testid="publish-step-access" data-done={hasRepo}>
-                  <h3 className="m-0 font-semibold">{t('export.publish.access-title')}</h3>
+                  <h3 className="m-0 font-semibold">{t('export.publish.access-title')}{hasRepo && doneMark}</h3>
                   <p className="t-note m-0 text-muted">{t('export.publish.access-text')}</p>
                   <div className="flex">
                     <OutLink
@@ -564,7 +566,7 @@ export function Export() {
                   </div>
                 </li>
                 <li className="flex flex-col gap-3" data-testid="publish-step-publish" data-done={published !== null}>
-                  <h3 className="m-0 font-semibold">{t('export.publish.publish-title')}</h3>
+                  <h3 className="m-0 font-semibold">{t('export.publish.publish-title')}{published !== null && doneMark}</h3>
                   {repos === null ? (
                     <div className="flex items-center gap-3" role="status" data-testid="export-publish-repos-loading">
                       <Spinner label={t('progress.working')} />
@@ -630,7 +632,7 @@ export function Export() {
                   )}
                 </li>
                 <li className="flex flex-col gap-2" data-testid="publish-step-list" data-done={listed}>
-                  <h3 className="m-0 font-semibold">{t('export.publish.list-title')}</h3>
+                  <h3 className="m-0 font-semibold">{t('export.publish.list-title')}{listed && doneMark}</h3>
                   <p className="t-note m-0 text-muted">
                     {t(listed ? 'export.publish.list-done' : 'export.publish.list-text', { topic: TOPIC })}
                   </p>
