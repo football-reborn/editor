@@ -59,6 +59,7 @@ test('sign in, choose the repository, confirm and publish a release without leak
   let ready = false
   let topics: string[] = []
   let released = false
+  let gone = false
   const release: { body: Record<string, unknown> | null } = { body: null }
 
   const api = async (route: Route) => {
@@ -75,7 +76,10 @@ test('sign in, choose the repository, confirm and publish a release without leak
     }
     if (method === 'GET' && url.pathname === '/search/repositories') return respond({ items: [] })
     // what anyone can read, signed out
-    if (method === 'GET' && url.pathname === `/repos/${REPO}`) return respond({ topics })
+    if (method === 'GET' && url.pathname === `/repos/${REPO}`) {
+      // GitHub repeats the old answer to a plain address
+      return respond({ topics: url.searchParams.has('t') ? topics : [] })
+    }
     if (method === 'GET' && url.pathname === `/repos/${REPO}/releases/latest` && !request.headers().authorization) {
       return released ? respond({ tag_name: 'v1.3' }) : respond({ message: 'Not Found' }, 404)
     }
@@ -102,7 +106,8 @@ test('sign in, choose the repository, confirm and publish a release without leak
       })
     }
     if (method === 'GET' && url.pathname === `/repos/${REPO}/releases/latest`) {
-      return respond({ tag_name: 'v1.2', name: 'v1.2', html_url: 'https://github.com/example/release' })
+      if (gone) return respond({ message: 'Not Found' }, 404)
+      return respond({ tag_name: released ? 'v1.3' : 'v1.2', name: 'v1.2', html_url: 'https://github.com/example/release' })
     }
     if (method === 'GET' && url.pathname === `/repos/${REPO}/git/ref/tags/v1.3`) {
       return respond({ message: 'Not Found' }, 404)
@@ -129,6 +134,11 @@ test('sign in, choose the repository, confirm and publish a release without leak
       release.body = request.postDataJSON() as Record<string, unknown>
       released = true
       return respond({ tag_name: 'v1.3', name: 'v1.3', html_url: RELEASE_URL }, 201)
+    }
+    if (method === 'GET' && url.pathname === `/repos/${REPO}/releases`) return respond(gone ? [] : [{ id: 9, tag_name: 'v1.3' }])
+    if (method === 'DELETE') {
+      if (url.pathname === `/repos/${REPO}/releases/9`) gone = true
+      return route.fulfill({ status: 204, headers: CORS })
     }
     return respond({ message: 'Not Found' }, 404)
   }
@@ -215,8 +225,8 @@ test('sign in, choose the repository, confirm and publish a release without leak
   await expect(page.getByTestId('publish-step-create')).toContainText('Topic missing')
   await expect(page.getByTestId('publish-step-access')).toHaveAttribute('data-done', 'true')
   await expect(page.getByTestId('publish-step-access')).toContainText('✓ Done')
-  await expect(page.getByTestId('publish-step-publish')).toHaveAttribute('data-done', 'false')
-  await expect(page.getByTestId('publish-step-publish')).not.toContainText('✓ Done')
+  await expect(page.getByTestId('publish-step-publish')).toHaveAttribute('data-done', 'true')
+  await expect(page.getByTestId('export-online')).toHaveText('Online now: v1.2')
   await expect(page.getByTestId('publish-step-create')).toContainText('paste open-football-almanac under Topics')
   await expect(page.getByTestId('btn-github-publish')).toBeEnabled()
   await expectNoSideScroll(page)
@@ -257,6 +267,22 @@ test('sign in, choose the repository, confirm and publish a release without leak
   topics = ['open-football-almanac']
   await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) })
   await expect(page.getByTestId('export-unlisted')).toHaveCount(0)
+
+  // signed in again, step 3 names the release online, and Unpublish deletes it
+  await page.getByTestId('btn-github-in').click()
+  await expect(page.getByTestId('export-online')).toHaveText('Online now: v1.3')
+  await expect(page.getByTestId('publish-step-publish')).toContainText('✓ Done')
+  await expect(page.getByTestId('publish-step-create')).toContainText('✓ Done')
+  await expect(page.getByTestId('link-github-settings')).toHaveAttribute('href', `https://github.com/${REPO}/settings`)
+  await page.getByTestId('btn-github-unpublish').click()
+  await expect(page.getByTestId('unpublish-text')).toContainText(`All the releases of ${REPO} are deleted.`)
+  await page.getByTestId('btn-unpublish-confirm').click()
+  await expect(page.getByTestId('export-unpublished')).toBeVisible()
+  await expect(page.getByTestId('export-online')).toHaveCount(0)
+  await expect(page.getByTestId('field-github-tag')).toHaveValue('v1.0')
+  expect(apiCalls).toContain(`DELETE /repos/${REPO}/releases/9`)
+  expect(apiCalls).toContain(`DELETE /repos/${REPO}/git/refs/tags/v1.3`)
+  await expectNoSideScroll(page)
 })
 
 test('a callback with a different state removes the query, restores the hash and makes no request', async ({ page }) => {

@@ -258,6 +258,26 @@ export async function latestTag(token: string, repo: string, fetch: FetchLike = 
   return tag
 }
 
+/** Deletes the repository's published releases and their tags. The files stay, and the game no longer lists the bank. */
+export async function unpublish(token: string, repo: string, fetch: FetchLike = globalThis.fetch): Promise<void> {
+  const base = `${API}/repos/${repoPath(repo)}`
+  for (let round = 0; round < 20; round++) {
+    const data = await readJson(await request(fetch, token, `${base}/releases?per_page=100`))
+    if (!Array.isArray(data)) throw new PublishError('failed', 'GitHub sent unexpected releases')
+    const online = data.filter((release) => isDoc(release) && release.draft !== true)
+    if (online.length === 0) return
+    for (const release of online) {
+      const id = int(release.id)
+      const tag = text(release.tag_name)
+      if (id === null || tag === null) throw new PublishError('failed', 'GitHub sent an unexpected release')
+      await request(fetch, token, `${base}/releases/${id}`, { method: 'DELETE', allow: [404] })
+      // a tag left behind would refuse the same release later; 422 is a tag already gone
+      await request(fetch, token, `${base}/git/refs/tags/${encodePath(tag)}`, { method: 'DELETE', allow: [404, 422] })
+    }
+  }
+  throw new PublishError('failed', 'releases are still there')
+}
+
 /** The next tag after a latest release tag, or the empty string for a tag it does not know. */
 export function nextTag(tag: string | null): string {
   if (tag === null) return 'v1.0'

@@ -175,9 +175,12 @@ test('download cancels a build stream past 100 MiB', async () => {
 
 test('a repository is unlisted when it has a release and lacks the topic', async () => {
   const at = (topics: string[], release: number): FetchLike => async (url) => (
-    url.endsWith('/releases/latest') ? json({ tag_name: 'v1.0' }, release) : json({ topics })
+    new URL(url).pathname.endsWith('/releases/latest') ? json({ tag_name: 'v1.0' }, release) : json({ topics })
   )
-  assert.equal(await createGitHub(at([], 200)).unlisted('a/b'), true)
+  const asked: string[] = []
+  const listen: FetchLike = async (url) => { asked.push(url); return at([], 200)(url) }
+  assert.equal(await createGitHub(listen).unlisted('a/b'), true)
+  assert.ok(asked.length === 2 && asked.every((url) => /\?t=\d+$/.test(url)), 'each reading has an address of its own')
   assert.equal(await createGitHub(at([TOPIC], 200)).unlisted('a/b'), false)
   assert.equal(await createGitHub(at([], 404)).unlisted('a/b'), false)
   assert.equal(await createGitHub(async () => json({}, 404)).unlisted('a/b'), false)

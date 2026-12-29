@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 
 import {
-  PublishError, latestTag, listRepos, nextTag, publish, validTag, type PublishFile, type PublishProgress,
+  PublishError, latestTag, listRepos, nextTag, publish, unpublish, validTag, type PublishFile, type PublishProgress,
 } from '../src/core/publish.ts'
 import type { FetchLike } from '../src/core/github.ts'
 
@@ -333,6 +333,21 @@ test('latestTag returns the tag or null on 404', async () => {
   assert.equal(await latestTag('tok', REPO, fake.fetch), null)
   fake.releases.push({ tag_name: 'v1.2.3', html_url: 'https://example.test/r' })
   assert.equal(await latestTag('tok', REPO, fake.fetch), 'v1.2.3')
+})
+
+test('unpublish deletes every published release with its tag, and leaves drafts', async () => {
+  let releases = [{ id: 1, tag_name: 'v1.1' }, { id: 2, tag_name: 'v1.0' }, { id: 3, tag_name: 'next', draft: true }]
+  const deleted: string[] = []
+  const fetch: FetchLike = async (url, init) => {
+    const path = new URL(url).pathname.replace('/repos/owner/bank/', '')
+    if (init?.method !== 'DELETE') return json(releases)
+    deleted.push(path)
+    releases = releases.filter((release) => path !== `releases/${release.id}`)
+    return path === 'git/refs/tags/v1.0' ? json({ message: 'Reference does not exist' }, 422) : new Response(null, { status: 204 })
+  }
+  await unpublish('tok', REPO, fetch)
+  assert.deepEqual(deleted, ['releases/1', 'git/refs/tags/v1.1', 'releases/2', 'git/refs/tags/v1.0'])
+  await assert.rejects(unpublish('tok', REPO, async () => json({}, 403)), (err: PublishError) => err.code === 'denied')
 })
 
 test('an empty repository gets its first commit with manifest.json, then the rest and the release', async () => {

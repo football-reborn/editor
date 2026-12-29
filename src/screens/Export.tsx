@@ -14,7 +14,7 @@ import { Spinner } from '../components/Spinner.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { TOPIC, createGitHub } from '../core/github.ts'
 import { slugOf } from '../core/ids.ts'
-import { latestTag, listRepos, nextTag, validTag, type PublishRepo } from '../core/publish.ts'
+import { latestTag, listRepos, unpublish, nextTag, validTag, type PublishRepo } from '../core/publish.ts'
 import type { Key } from '../i18n/en.ts'
 import { formatCount, formatDateTime, hasCopy, t } from '../i18n/t.ts'
 import { errorCode, exportState, useAlmanacs } from '../stores/almanacs.ts'
@@ -103,6 +103,9 @@ export function Export() {
   const hasProblems = known && problems > 0
 
   const [releasedRepo, setReleasedRepo] = useState('')
+  const [releasedTag, setReleasedTag] = useState('')
+  const [removeOpen, setRemoveOpen] = useState(false)
+  const [removeState, setRemoveState] = useState<'busy' | 'done' | null>(null)
   const [unlistedRepo, setUnlistedRepo] = useState('')
   const topicStep = useRef<HTMLLIElement>(null)
   const [checkRunning, setCheckRunning] = useState(false)
@@ -227,6 +230,7 @@ export function Export() {
     setPublished(null)
     setPublishError(null)
     setLoadError(null)
+    setRemoveState(null)
     tagEdited.current = false
     setReleaseTag(nextTag(null))
   }, [key])
@@ -271,6 +275,7 @@ export function Export() {
         const latest = await latestTag(token, selectedRepo)
         if (!live) return
         setReleasedRepo(latest === null ? '' : selectedRepo)
+        setReleasedTag(latest ?? '')
         if (!tagEdited.current) setReleaseTag(nextTag(latest))
       } catch (err) {
         if (!live) return
@@ -349,6 +354,8 @@ export function Export() {
         countExport()
         setPublished({ url: result.url, repo: selectedRepo, tag: releaseTag })
         setReleasedRepo(selectedRepo)
+        setReleasedTag(releaseTag)
+        setRemoveState(null)
         rememberRepo(key, selectedRepo)
         tagEdited.current = false
         setReleaseTag(nextTag(releaseTag))
@@ -362,6 +369,32 @@ export function Export() {
         setPublishBusy(false)
         setPublishProgress(null)
       }
+    }
+  }
+
+  const unpublishNow = async (): Promise<void> => {
+    const token = githubToken()
+    if (token === null) {
+      void signOut()
+      return
+    }
+    setRemoveState('busy')
+    setPublishError(null)
+    setPublished(null)
+    try {
+      await unpublish(token, selectedRepo)
+      if (!liveRef.current) return
+      setReleasedRepo('')
+      setReleasedTag('')
+      setRemoveState('done')
+      tagEdited.current = false
+      setReleaseTag(nextTag(null))
+    } catch (err) {
+      const code = errorCode(err)
+      if (code === 'signed-out') void signOut()
+      if (!liveRef.current) return
+      setRemoveState(null)
+      setPublishError(code === 'failed' ? 'unpublish' : code)
     }
   }
 
@@ -443,6 +476,7 @@ export function Export() {
       </div>
     </>
   )
+  const online = selectedRepo !== '' && releasedRepo === selectedRepo
   const doneMark = <span className="step-done">{t('export.publish.step-done')}</span>
 
   const playRole = play && (play.state === 'blocked' || play.state === 'refused') ? 'alert' : 'status'
@@ -621,8 +655,9 @@ export function Export() {
                     >{t('export.publish.choose')}</OutLink>
                   </div>
                 </li>
-                <li className="flex flex-col gap-3" data-testid="publish-step-publish" data-done={published !== null}>
-                  <h3 className="m-0 font-semibold">{t('export.publish.publish-title')}{published !== null && doneMark}</h3>
+                <li className="flex flex-col gap-3" data-testid="publish-step-publish" data-done={online}>
+                  <h3 className="m-0 font-semibold">{t('export.publish.publish-title')}{online && doneMark}</h3>
+                  {online && published === null && <p className="t-note m-0 text-muted" data-testid="export-online">{t('export.publish.online', { tag: releasedTag })}</p>}
                   {repos === null ? (
                     <div className="flex items-center gap-3" role="status" data-testid="export-publish-repos-loading">
                       <Spinner label={t('progress.working')} />
@@ -636,11 +671,12 @@ export function Export() {
                       label={t('export.publish.repository')}
                       value={selectedRepo}
                       options={repos.map((repo) => ({ value: repo.repo, label: repo.repo }))}
-                      disabled={publishBusy}
+                      disabled={publishBusy || removeState === 'busy'}
                       onChange={(value) => {
                         tagEdited.current = false
                         setSelectedRepo(value)
                         setPublished(null)
+                        setRemoveState(null)
                         setPublishError(null)
                         rememberRepo(key, value)
                       }}
@@ -662,7 +698,7 @@ export function Export() {
                     <button
                       type="button" className="btn btn-primary" data-testid="btn-github-publish"
                       disabled={
-                        publishBusy || busy !== null || !known || hasProblems || selectedRepo === ''
+                        publishBusy || removeState === 'busy' || busy !== null || !known || hasProblems || selectedRepo === ''
                         || !validTag(releaseTag) || githubStatus !== 'in'
                       }
                       onClick={() => { setPublishError(null); setConfirmOpen(true) }}
@@ -688,6 +724,24 @@ export function Export() {
                   )}
                 </li>
               </ol>
+              {(online || removeState !== null) && (
+                <div className="flex flex-col gap-2 border-t border-line pt-3" data-testid="export-remove">
+                  <h3 className="m-0 font-semibold">{t('export.publish.remove-title')}</h3>
+                  {removeState === 'done' ? (
+                    <p className="m-0 text-success" role="status" data-testid="export-unpublished">{t('export.publish.unpublished')}</p>
+                  ) : <p className="t-note m-0 text-muted">{t('export.publish.remove-text')}</p>}
+                  <div className="flex flex-wrap items-center gap-3">
+                    {removeState !== 'done' && (
+                      <button
+                        type="button" className="btn" data-testid="btn-github-unpublish"
+                        disabled={publishBusy || removeState === 'busy'} onClick={() => setRemoveOpen(true)}
+                      >{t('export.publish.unpublish')}</button>
+                    )}
+                    <OutLink framed href={`https://github.com/${selectedRepo}/settings`} id="link-github-settings">{t('export.publish.settings')}</OutLink>
+                    {removeState === 'busy' && <Spinner label={t('export.publish.unpublishing')} />}
+                  </div>
+                </div>
+              )}
             </div>
           ) : githubStatus === 'signing' ? (
             <div className="flex items-center gap-3" role="status" data-testid="export-publish-signing">
@@ -722,6 +776,18 @@ export function Export() {
             </div>
           )}
           {githubStatus !== 'in' && errorNote}
+          {removeOpen && githubStatus === 'in' && (
+            <ConfirmDialog
+              id="unpublish"
+              title={t('export.publish.remove-confirm-title')}
+              text={t('export.publish.remove-confirm-text', { repo: selectedRepo })}
+              confirm={t('export.publish.unpublish')}
+              busy={false}
+              error={null}
+              onCancel={() => setRemoveOpen(false)}
+              onConfirm={() => { setRemoveOpen(false); void unpublishNow() }}
+            />
+          )}
           {confirmOpen && githubStatus === 'in' && (
             <ConfirmDialog
               id="github"

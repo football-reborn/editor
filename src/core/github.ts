@@ -125,12 +125,14 @@ export function createGitHub(fetch: FetchLike = globalThis.fetch): GitHub {
   async function unlisted(repo: string): Promise<boolean> {
     if (!validRepo(repo)) return false
     const init: RequestInit = { headers: { Accept: ACCEPT_JSON }, cache: 'no-store' }
-    const repoRes = await request(`https://api.github.com/repos/${repo}`, init)
+    // GitHub repeats a public answer for a minute to everyone who asks at the same address, so each reading has its own
+    const now = `?t=${Date.now()}`
+    const repoRes = await request(`https://api.github.com/repos/${repo}${now}`, init)
     if (repoRes.status === 404) return false
     if (!isOk(repoRes)) throw statusError(repoRes)
     const data = await readJson(repoRes)
     if (!isDoc(data) || !Array.isArray(data.topics) || data.topics.includes(TOPIC)) return false
-    const releaseRes = await request(`https://api.github.com/repos/${repo}/releases/latest`, init)
+    const releaseRes = await request(`https://api.github.com/repos/${repo}/releases/latest${now}`, init)
     if (releaseRes.status === 404) return false
     if (!isOk(releaseRes)) throw statusError(releaseRes)
     return true
