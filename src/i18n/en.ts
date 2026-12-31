@@ -8,19 +8,15 @@ export const en = {
 
   // the cookie notice and Privacy settings
   'consent.title': 'Football Reborn uses cookies',
-  'consent.text': 'Technical cookies make the website, the game and the editor work. If you accept all, we also use analytics to improve them. You can change your choice at any time in Privacy settings, at the bottom of the first page.',
+  'consent.text': 'Technical cookies make the website, the game and the editor work. Anonymous statistics help us improve them: you can switch them off here, or later in Privacy settings, at the bottom of the first page.',
   'consent.technical': 'Technical',
   'consent.always-on': 'Always on',
   'consent.technical-text': 'Your cookie choice and your DNA banks, kept on your device.',
   'consent.analytics': 'Analytics',
-  'consent.optional': 'Optional',
   'consent.analytics-text': 'Anonymous statistics on how the editor is used. No marketing cookies.',
-  'consent.state.on': 'Analytics are on.',
-  'consent.state.off': 'Analytics are off.',
   'consent.privacy': 'Privacy policy',
   'consent.cookies': 'Cookie policy',
-  'consent.technical-key': 'Only technical',
-  'consent.all-key': 'Accept all',
+  'consent.accept': 'Accept',
 
   // the tabs of an almanac
   'tab.people': 'People',

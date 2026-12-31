@@ -1,7 +1,7 @@
 // ConsentNotice: the modal cookie notice the editor shares with the website and the game. It opens when there is no choice or when
 // Start's footer asks for the settings, cannot be closed by Escape or a tap outside, keeps its head and keys in view and returns
 // focus to the footer key when it was opened from there.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import wordmark from '../assets/marks/game-wordmark.svg'
 import { ONLINE, useConsent, type ConsentChoice } from '../app/consent.ts'
@@ -11,20 +11,51 @@ import { OutLink } from './OutLink.tsx'
 const PRIVACY_URL = 'https://www.footballreborn.com/privacy/'
 const COOKIES_URL = 'https://www.footballreborn.com/cookies/'
 
-function ConsentRow({ name, state, text, quiet = false }: { name: string; state: string; text: string; quiet?: boolean }) {
+function ConsentRow({ nameId, name, tag, text, control }: {
+  nameId: string
+  name: string
+  tag?: string
+  text: string
+  control: ReactNode
+}) {
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">{name}</span>
-        <span className={`tag t-label${quiet ? ' tag-quiet' : ''}`}>{state}</span>
+      <div className="flex items-center gap-2">
+        <span id={nameId} className="font-semibold">{name}</span>
+        {tag !== undefined && <span className="tag t-label">{tag}</span>}
+        {control}
       </div>
       <p className="t-note m-0 text-muted">{text}</p>
     </div>
   )
 }
 
+function ConsentSwitch({ labelId, testId, checked, disabled = false, onChange }: {
+  labelId: string
+  testId: string
+  checked: boolean
+  disabled?: boolean
+  onChange?: (value: boolean) => void
+}) {
+  return (
+    <button
+      type="button" role="switch" aria-checked={checked} aria-labelledby={labelId} data-testid={testId}
+      disabled={disabled} onClick={() => onChange?.(!checked)}
+      className="ml-auto inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-own disabled:cursor-default disabled:opacity-50"
+    >
+      <span
+        aria-hidden="true"
+        className={`flex h-6 w-11 shrink-0 items-center border border-line px-0.5 ${checked ? 'justify-end bg-accent' : 'justify-start bg-line'}`}
+      >
+        <span className={`block h-5 w-5 ${checked ? 'bg-on-accent' : 'bg-muted'}`} />
+      </span>
+    </button>
+  )
+}
+
 function ConsentDialog({ choice, onChoose }: { choice: ConsentChoice | null; onChoose: (value: ConsentChoice) => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const [analytics, setAnalytics] = useState(choice !== 'technical')
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -50,31 +81,34 @@ function ConsentDialog({ choice, onChoose }: { choice: ConsentChoice | null; onC
           <img src={wordmark} alt={t('app.title')} className="block h-7 w-auto self-start" />
           <h2 id="consent-title" className="t-heading m-0">{t('consent.title')}</h2>
           <p id="consent-text" className="m-0 text-muted">{t('consent.text')}</p>
-          {choice !== null && (
-            <p className="t-data m-0 text-accent" data-testid="consent-state">
-              {t(choice === 'all' ? 'consent.state.on' : 'consent.state.off')}
-            </p>
-          )}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2">
           <div className="flex flex-col gap-3">
-            <ConsentRow name={t('consent.technical')} state={t('consent.always-on')} text={t('consent.technical-text')} />
-            <ConsentRow name={t('consent.analytics')} state={t('consent.optional')} text={t('consent.analytics-text')} quiet />
+            <ConsentRow
+              nameId="consent-technical-name" name={t('consent.technical')} tag={t('consent.always-on')}
+              text={t('consent.technical-text')}
+              control={<ConsentSwitch labelId="consent-technical-name" testId="switch-consent-technical" checked disabled />}
+            />
+            <ConsentRow
+              nameId="consent-analytics-name" name={t('consent.analytics')} text={t('consent.analytics-text')}
+              control={(
+                <ConsentSwitch
+                  labelId="consent-analytics-name" testId="switch-consent-analytics" checked={analytics}
+                  onChange={setAnalytics}
+                />
+              )}
+            />
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <OutLink href={PRIVACY_URL} id="link-consent-privacy">{t('consent.privacy')}</OutLink>
             <OutLink href={COOKIES_URL} id="link-consent-cookies">{t('consent.cookies')}</OutLink>
           </div>
         </div>
-        <div className="grid shrink-0 grid-cols-2 gap-2 px-4 pt-2 pb-4">
+        <div className="shrink-0 px-4 pt-2 pb-4">
           <button
-            type="button" className="btn h-16 w-full min-w-0" data-testid="btn-consent-technical"
-            onClick={() => onChoose('technical')}
-          >{t('consent.technical-key')}</button>
-          <button
-            type="button" className="btn btn-primary h-16 w-full min-w-0" data-testid="btn-consent-all"
-            onClick={() => onChoose('all')}
-          >{t('consent.all-key')}</button>
+            type="button" className="btn btn-primary h-16 w-full min-w-0" data-testid="btn-consent-accept"
+            onClick={() => onChoose(analytics ? 'all' : 'technical')}
+          >{t('consent.accept')}</button>
         </div>
       </div>
     </dialog>
